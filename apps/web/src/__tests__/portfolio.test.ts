@@ -9,6 +9,7 @@ import arLocale from '../i18n/locales/ar.json'
 import trLocale from '../i18n/locales/tr.json'
 import { routePolicy } from '../lib/locale-routing'
 import {
+  clearPortfolioCache,
   fetchPublicPortfolio,
   fetchPublicPortfolioBySlug,
   sanitizeHttpsUrl,
@@ -207,5 +208,113 @@ describe('Public portfolio sync fetch client', () => {
       }) as unknown as typeof fetch,
     })
     expect(netErrDetail.status).toBe('error')
+  })
+
+  it('caches ok list and detail responses while skipping error responses', async () => {
+    clearPortfolioCache()
+    let calls = 0
+    const listFetch = (async () => {
+      calls += 1
+      return new Response(
+        JSON.stringify({
+          items: [
+            {
+              id: '00000000-0000-0000-0000-000000000002',
+              slug: 'kasir-desktop',
+              title: 'Kasir Desktop',
+              tagline: 'POS Desktop cepat',
+              summary: 'Deskripsi',
+              category: 'desktop',
+              offer_type: 'hybrid',
+              availability_status: 'available',
+              price_type: 'negotiable',
+              price_amount: null,
+              tech_stack: ['Electron'],
+              highlights: ['Struk cepat'],
+              is_featured: false,
+            },
+          ],
+        }),
+        { status: 200 },
+      )
+    }) as unknown as typeof fetch
+
+    const first = await fetchPublicPortfolio({
+      baseUrl: 'https://cache-test.example.test',
+      fetchImpl: listFetch,
+      cacheTtlSeconds: 60,
+      bypassCache: false,
+    })
+    const second = await fetchPublicPortfolio({
+      baseUrl: 'https://cache-test.example.test',
+      fetchImpl: listFetch,
+      cacheTtlSeconds: 60,
+      bypassCache: false,
+    })
+    expect(first.status).toBe('ok')
+    expect(second).toEqual(first)
+    expect(calls).toBe(1)
+
+    let errCalls = 0
+    const errFetch = (async () => {
+      errCalls += 1
+      return new Response('Upstream error', { status: 500 })
+    }) as unknown as typeof fetch
+    const err1 = await fetchPublicPortfolio({
+      baseUrl: 'https://err-test.example.test',
+      fetchImpl: errFetch,
+      cacheTtlSeconds: 60,
+      bypassCache: false,
+    })
+    const err2 = await fetchPublicPortfolio({
+      baseUrl: 'https://err-test.example.test',
+      fetchImpl: errFetch,
+      cacheTtlSeconds: 60,
+      bypassCache: false,
+    })
+    expect(err1.status).toBe('error')
+    expect(err2.status).toBe('error')
+    expect(errCalls).toBe(2)
+
+    let detailCalls = 0
+    const detailFetch = (async () => {
+      detailCalls += 1
+      return new Response(
+        JSON.stringify({
+          item: {
+            id: '00000000-0000-0000-0000-000000000003',
+            slug: 'kasir-desktop',
+            title: 'Kasir Desktop',
+            tagline: 'POS Desktop cepat',
+            summary: 'Deskripsi',
+            category: 'desktop',
+            offer_type: 'hybrid',
+            availability_status: 'available',
+            price_type: 'negotiable',
+            price_amount: null,
+            tech_stack: ['Electron'],
+            highlights: ['Struk cepat'],
+            is_featured: false,
+          },
+        }),
+        { status: 200 },
+      )
+    }) as unknown as typeof fetch
+
+    const d1 = await fetchPublicPortfolioBySlug('kasir-desktop', {
+      baseUrl: 'https://cache-test.example.test',
+      fetchImpl: detailFetch,
+      cacheTtlSeconds: 60,
+      bypassCache: false,
+    })
+    const d2 = await fetchPublicPortfolioBySlug('kasir-desktop', {
+      baseUrl: 'https://cache-test.example.test',
+      fetchImpl: detailFetch,
+      cacheTtlSeconds: 60,
+      bypassCache: false,
+    })
+    expect(d1.status).toBe('ok')
+    expect(d2).toEqual(d1)
+    expect(detailCalls).toBe(1)
   })
 })

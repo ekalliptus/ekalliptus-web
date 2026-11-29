@@ -3,6 +3,73 @@ import { readEnv } from './runtime-env'
 export const DEFAULT_ERP_API_BASE_URL =
   'https://br-odd-frog-aoghf6vq-erpapi.compute.c-2.ap-southeast-1.aws.neon.tech'
 
+export const PORTFOLIO_CACHE_TTL_SECONDS = 600
+const PORTFOLIO_MEM_CACHE_MAX_ENTRIES = 64
+const portfolioMemoryCache = new Map<string, { expiresAt: number; value: unknown }>()
+
+interface CloudflareDefaultCacheContainer {
+  caches?: {
+    default?: Cache
+  }
+}
+
+export function clearPortfolioCache(): void {
+  portfolioMemoryCache.clear()
+}
+
+function readMemoryCache<T>(cacheKey: string): T | null {
+  const entry = portfolioMemoryCache.get(cacheKey)
+  if (!entry) return null
+  if (entry.expiresAt <= Date.now()) {
+    portfolioMemoryCache.delete(cacheKey)
+    return null
+  }
+  return entry.value as T
+}
+
+function writeMemoryCache<T>(cacheKey: string, value: T, ttlSeconds: number): void {
+  if (ttlSeconds <= 0) return
+  if (portfolioMemoryCache.size >= PORTFOLIO_MEM_CACHE_MAX_ENTRIES && !portfolioMemoryCache.has(cacheKey)) {
+    const oldestKey = portfolioMemoryCache.keys().next().value
+    if (typeof oldestKey === 'string') {
+      portfolioMemoryCache.delete(oldestKey)
+    }
+  }
+  portfolioMemoryCache.set(cacheKey, {
+    expiresAt: Date.now() + ttlSeconds * 1000,
+    value,
+  })
+}
+
+async function readEdgeCache<T>(cacheKey: string): Promise<T | null> {
+  try {
+    const edgeCache = (globalThis as CloudflareDefaultCacheContainer).caches?.default
+    if (!edgeCache) return null
+    const matched = await edgeCache.match(cacheKey)
+    if (!matched) return null
+    return (await matched.json()) as T
+  } catch {
+    return null
+  }
+}
+
+async function writeEdgeCache<T>(cacheKey: string, value: T, ttlSeconds: number): Promise<void> {
+  if (ttlSeconds <= 0) return
+  try {
+    const edgeCache = (globalThis as CloudflareDefaultCacheContainer).caches?.default
+    if (!edgeCache) return
+    const response = new Response(JSON.stringify(value), {
+      headers: {
+        'Content-Type': 'application/json',
+        'Cache-Control': `public, max-age=${ttlSeconds}`,
+      },
+    })
+    await edgeCache.put(cacheKey, response)
+  } catch {
+    // Ignore edge cache write failures cleanly
+  }
+}
+
 export type PortfolioCategory =
   | 'website'
   | 'mobile_app'
@@ -162,6 +229,8 @@ export async function fetchPublicPortfolio(options?: {
   limit?: number
   fetchImpl?: typeof fetch
   baseUrl?: string
+  cacheTtlSeconds?: number
+  bypassCache?: boolean
 }): Promise<PortfolioListResult> {
   const baseUrl = resolvePortfolioApiBaseUrl(options?.baseUrl)
   const params = new URLSearchParams()
@@ -170,6 +239,19 @@ export async function fetchPublicPortfolio(options?: {
   if (options?.limit) params.set('limit', String(options.limit))
   const qs = params.toString() ? `?${params.toString()}` : ''
   const fetchImpl = options?.fetchImpl ?? fetch
+  const ttlSeconds = options?.cacheTtlSeconds ?? PORTFOLIO_CACHE_TTL_SECONDS
+  const bypassCache = options?.bypassCache ?? (Boolean(options?.fetchImpl) && options?.cacheTtlSeconds === undefined)
+  const cacheKey = `https://portfolio-cache.ekalliptus.internal/v1/list?base=${encodeURIComponent(baseUrl)}&q=${encodeURIComponent(qs)}`
+
+  if (!bypassCache && ttlSeconds > 0) {
+    const memHit = readMemoryCache<PortfolioListResult>(cacheKey)
+    if (memHit) return memHit
+    const edgeHit = await readEdgeCache<PortfolioListResult>(cacheKey)
+    if (edgeHit && edgeHit.status === 'ok') {
+      writeMemoryCache(cacheKey, edgeHit, ttlSeconds)
+      return edgeHit
+    }
+  }
 
   try {
     const res = await fetchWithTimeout(`${baseUrl}/api/public/portfolio${qs}`, fetchImpl)
@@ -181,7 +263,12 @@ export async function fetchPublicPortfolio(options?: {
     const items = rawList
       .map(normalizePortfolioItem)
       .filter((item): item is PublicPortfolioProject => Boolean(item))
-    return { status: 'ok', items }
+    const result: PortfolioListResult = { status: 'ok', items }
+    if (!bypassCache && ttlSeconds > 0) {
+      writeMemoryCache(cacheKey, result, ttlSeconds)
+      await writeEdgeCache(cacheKey, result, ttlSeconds)
+    }
+    return result
   } catch (err) {
     return {
       status: 'error',
@@ -195,6 +282,8 @@ export async function fetchPublicPortfolioBySlug(
   options?: {
     fetchImpl?: typeof fetch
     baseUrl?: string
+    cacheTtlSeconds?: number
+    bypassCache?: boolean
   },
 ): Promise<PortfolioDetailResult> {
   const cleanSlug = slug.trim().toLowerCase()
@@ -203,6 +292,19 @@ export async function fetchPublicPortfolioBySlug(
   }
   const baseUrl = resolvePortfolioApiBaseUrl(options?.baseUrl)
   const fetchImpl = options?.fetchImpl ?? fetch
+  const ttlSeconds = options?.cacheTtlSeconds ?? PORTFOLIO_CACHE_TTL_SECONDS
+  const bypassCache = options?.bypassCache ?? (Boolean(options?.fetchImpl) && options?.cacheTtlSeconds === undefined)
+  const cacheKey = `https://portfolio-cache.ekalliptus.internal/v1/item/${encodeURIComponent(cleanSlug)}?base=${encodeURIComponent(baseUrl)}`
+
+  if (!bypassCache && ttlSeconds > 0) {
+    const memHit = readMemoryCache<PortfolioDetailResult>(cacheKey)
+    if (memHit) return memHit
+    const edgeHit = await readEdgeCache<PortfolioDetailResult>(cacheKey)
+    if (edgeHit && edgeHit.status === 'ok') {
+      writeMemoryCache(cacheKey, edgeHit, ttlSeconds)
+      return edgeHit
+    }
+  }
 
   try {
     const res = await fetchWithTimeout(
@@ -218,7 +320,12 @@ export async function fetchPublicPortfolioBySlug(
     const payload = (await res.json()) as { item?: unknown }
     const normalized = normalizePortfolioItem(payload?.item)
     if (!normalized) return { status: 'not_found' }
-    return { status: 'ok', item: normalized }
+    const result: PortfolioDetailResult = { status: 'ok', item: normalized }
+    if (!bypassCache && ttlSeconds > 0) {
+      writeMemoryCache(cacheKey, result, ttlSeconds)
+      await writeEdgeCache(cacheKey, result, ttlSeconds)
+    }
+    return result
   } catch (err) {
     return {
       status: 'error',
