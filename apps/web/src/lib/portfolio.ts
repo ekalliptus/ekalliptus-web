@@ -1,7 +1,7 @@
 import { readEnv } from './runtime-env'
 
 export const DEFAULT_ERP_API_BASE_URL =
-  'https://br-odd-frog-aoghf6vq-erpapi.compute.c-2.ap-southeast-1.aws.neon.tech'
+  'https://erp-api.ekalliptus.com'
 
 export const PORTFOLIO_CACHE_TTL_SECONDS = 600
 const PORTFOLIO_MEM_CACHE_MAX_ENTRIES = 64
