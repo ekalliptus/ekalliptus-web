@@ -49,3 +49,7 @@ scripts/.superpowers/
 # Astro content-layer local cache
 apps/web/.astro/data-store.json
 apps/web/.astro/settings.json
+
+# Local scratch/cache directories
+.mimosa/
+apps/web/.mimosa/
