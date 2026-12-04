@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { onRequest } from '../middleware'
+import { evaluateSiteRoutePolicy, buildSiteSecurityHeaders } from '../../server/utils/site-middleware'
 import { isProtectedPath, isLoginPath } from '../lib/admin-paths'
 
 describe('admin middleware path matching', () => {
@@ -25,31 +25,35 @@ describe('admin middleware path matching', () => {
 })
 
 describe('locale middleware responses', () => {
-  it('returns an actual 404 and prevents caching for unsupported routes', async () => {
-    const response = await onRequest({
-      url: new URL('https://ekalliptus.com/en/blog/example'),
-      locals: {},
-      rewrite: async () => new Response('not found'),
-      redirect: () => { throw new Error('unexpected redirect') },
-    } as never, async () => new Response('next'))
+  it('returns an actual 404 and prevents caching for unsupported routes', () => {
+    const policy = evaluateSiteRoutePolicy('/en/blog/example')
+    expect(policy.action).toBe('not-found')
+    expect(policy.status).toBe(404)
 
-    expect(response).toBeInstanceOf(Response)
-    if (!response) throw new Error('middleware returned no response')
-    expect(response.status).toBe(404)
-    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    const headers = buildSiteSecurityHeaders({
+      pathname: '/en/blog/example',
+      method: 'GET',
+      statusCode: 404,
+      contentType: 'text/html; charset=utf-8',
+    })
+    expect(headers['Cache-Control']).toBe('no-store')
+    expect(headers['X-Frame-Options']).toBe('DENY')
+    expect(headers['Content-Security-Policy']).toContain('https://erp-api.ekalliptus.com')
   })
 
-  it('still edge-caches translated noindex pages (noindex is a meta tag, not cacheability)', async () => {
-    const response = await onRequest({
-      url: new URL('https://ekalliptus.com/en/about'),
-      locals: {},
-      rewrite: async () => new Response('about', { headers: { 'Content-Type': 'text/html' } }),
-      redirect: () => { throw new Error('unexpected redirect') },
-    } as never, async () => new Response('next'))
+  it('still edge-caches translated noindex pages (noindex is a meta tag, not cacheability)', () => {
+    const policy = evaluateSiteRoutePolicy('/en/about')
+    expect(policy.action).toBe('rewrite')
+    expect(policy.status).toBe(200)
+    expect(policy.indexable).toBe(false)
 
-    expect(response).toBeInstanceOf(Response)
-    if (!response) throw new Error('middleware returned no response')
-    expect(response.status).toBe(200)
-    expect(response.headers.get('Cache-Control')).toBe('public, s-maxage=60, stale-while-revalidate=30')
+    const headers = buildSiteSecurityHeaders({
+      pathname: '/en/about',
+      method: 'GET',
+      statusCode: 200,
+      contentType: 'text/html; charset=utf-8',
+    })
+    expect(headers['Cache-Control']).toBe('public, s-maxage=60, stale-while-revalidate=30')
+    expect(headers['X-Cache']).toBe('MISS')
   })
 })

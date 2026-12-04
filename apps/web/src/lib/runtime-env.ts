@@ -24,12 +24,13 @@ export function captureRuntimeEnv(env: Record<string, unknown> | undefined): voi
 }
 
 export function readEnv(key: string): string | undefined {
-  // Prefer runtime-captured value (Cloudflare secrets), fallback to build-time
   if (cachedRuntimeEnv && cachedRuntimeEnv[key] !== undefined) {
     return cachedRuntimeEnv[key]
   }
-  // import.meta.env returns the inlined build value if Vite knew the var at build time
-  return (import.meta.env as Record<string, string | undefined>)[key]
+  if (typeof process !== 'undefined' && process.env && process.env[key] !== undefined) {
+    return process.env[key]
+  }
+  return (import.meta.env as Record<string, string | undefined> | undefined)?.[key]
 }
 
 export function readSupabaseEnv(): {

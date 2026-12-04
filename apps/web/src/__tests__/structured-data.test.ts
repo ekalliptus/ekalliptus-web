@@ -6,7 +6,7 @@ const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'u
 
 describe('structured data invariants', () => {
   it('keeps the root graph factual and unsupported actions absent', () => {
-    const jsonLd = source('../components/JsonLd.astro')
+    const jsonLd = source('../components/JsonLd.vue')
     expect(jsonLd).toContain("areaServed: { '@type': 'Country', name: 'Indonesia' }")
     expect(jsonLd).not.toMatch(/SearchAction|HowTo|offers:|Global/)
   })
@@ -17,7 +17,7 @@ describe('structured data invariants', () => {
   })
 
   it('uses organization ids and native absolute image resolution for posts', () => {
-    const post = source('../pages/blog/[slug].astro')
+    const post = source('../pages/[locale]/blog/[slug].vue')
     expect(post).toContain("author: { '@type': 'Organization', '@id': author.id, name: author.name, url: author.url }")
     expect(post).toContain("publisher: { '@type': 'Organization', '@id': author.id, name: author.name, url: author.url }")
     expect(post).toContain('new URL(ogImage, siteUrl).toString()')

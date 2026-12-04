@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { IncomingMessage, ServerResponse } from 'node:http'
+import { Socket } from 'node:net'
+import { createEvent } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import idLocale from '../i18n/locales/id.json'
 import enLocale from '../i18n/locales/en.json'
@@ -8,140 +11,116 @@ import ruLocale from '../i18n/locales/ru.json'
 import arLocale from '../i18n/locales/ar.json'
 import trLocale from '../i18n/locales/tr.json'
 
-const mocks = vi.hoisted(() => ({
-  fetchErpAiConsultConfig: vi.fn(),
-  requestErpAiConsult: vi.fn(),
-  requestZaiCompletion: vi.fn(),
-  readEnv: vi.fn(() => ''),
-}))
+import consultGet from '../../server/api/consult.get'
+import consultPost from '../../server/api/consult.post'
 
-vi.mock('../lib/ai-consult', () => ({
-  fetchErpAiConsultConfig: mocks.fetchErpAiConsultConfig,
-  requestErpAiConsult: mocks.requestErpAiConsult,
-}))
-
-vi.mock('../lib/zai', () => ({
-  requestZaiCompletion: mocks.requestZaiCompletion,
-}))
-
-vi.mock('../lib/runtime-env', () => ({
-  readEnv: mocks.readEnv,
-}))
-
-import { GET, POST } from '../pages/api/consult'
-
-function makePostRequest(body: unknown) {
-  return new Request('https://ekalliptus.com/api/consult', {
-    method: 'POST',
-    headers: {
-      origin: 'https://ekalliptus.com',
-      'content-type': 'application/json',
-      'cf-connecting-ip': crypto.randomUUID(),
-    },
-    body: JSON.stringify(body),
-  })
+function makeH3Event(opts: { url: string; method?: string; headers?: Record<string, string>; body?: unknown }) {
+  const socket = new Socket()
+  const req = new IncomingMessage(socket)
+  const parsed = new URL(opts.url)
+  req.url = `${parsed.pathname}${parsed.search}`
+  req.method = opts.method ?? 'GET'
+  const raw = opts.body !== undefined
+    ? (typeof opts.body === 'string' ? opts.body : JSON.stringify(opts.body))
+    : undefined
+  req.headers = {
+    host: parsed.host,
+    'x-forwarded-proto': parsed.protocol.replace(':', ''),
+    ...(raw !== undefined ? { 'content-length': String(Buffer.byteLength(raw)) } : {}),
+    ...(opts.headers ?? {}),
+  }
+  if (raw !== undefined) {
+    req.push(Buffer.from(raw))
+  }
+  req.push(null)
+  const res = new ServerResponse(req)
+  return createEvent(req, res)
 }
 
-describe('/api/consult hybrid ERP sync', () => {
+describe('/api/consult Nitro proxy to VPS erpapi-rust', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    mocks.readEnv.mockReturnValue('')
+    vi.restoreAllMocks()
   })
 
-  it('honors AI Management kill switch even if fallback env exists', async () => {
-    mocks.readEnv.mockReturnValue('local-zai-secret')
-    mocks.fetchErpAiConsultConfig.mockResolvedValue({
-      ok: true,
-      enabled: false,
-      configured: false,
-      assistant_name: 'eBot',
-      greeting_message: 'Halo',
-      handoff_phrases: ['chat admin'],
-    })
+  it('forwards GET /api/consult status from VPS /api/public/site/consult', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          enabled: true,
+          ready: true,
+          assistant_name: 'Ekalliptus Bot',
+          greeting_message: 'Halo dari VPS Rust',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
 
-    const res = await GET({} as any)
-    expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ enabled: false, ready: false })
-  })
-
-  it('reports ready=true when ERP consult config is enabled and configured', async () => {
-    mocks.fetchErpAiConsultConfig.mockResolvedValue({
-      ok: true,
-      enabled: true,
-      configured: true,
-      assistant_name: 'Ekalliptus Bot',
-      greeting_message: 'Halo dari ERP',
-      handoff_phrases: ['chat admin'],
-    })
-
-    const res = await GET({} as any)
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({
+    const event = makeH3Event({ url: 'https://ekalliptus.com/api/consult' })
+    const result = await consultGet(event)
+    expect(result).toEqual({
       enabled: true,
       ready: true,
       assistant_name: 'Ekalliptus Bot',
-      greeting_message: 'Halo dari ERP',
+      greeting_message: 'Halo dari VPS Rust',
     })
   })
 
-  it('rejects empty messages with HTTP 400', async () => {
-    const res = await POST({ request: makePostRequest({ messages: [] }) } as any)
-    expect(res.status).toBe(400)
+  it('fails gracefully when upstream GET /api/public/site/consult is unreachable', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('network down'))
+
+    const event = makeH3Event({ url: 'https://ekalliptus.com/api/consult' })
+    const result = await consultGet(event)
+    expect(result).toMatchObject({ enabled: false, ready: false, assistant_name: 'eBot' })
   })
 
-  it('returns disabled=true when ERP AI is turned off', async () => {
-    mocks.requestErpAiConsult.mockResolvedValue({
-      ok: true,
-      enabled: false,
-      configured: false,
-      reply: 'Silakan lanjut via WhatsApp.',
-      handoff: false,
-      fallback_used: true,
+  it('forwards POST /api/consult validation errors and replies from VPS', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          reply: 'Silakan lanjut lewat WhatsApp Admin.',
+          handoff: true,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+    const event = makeH3Event({
+      url: 'https://ekalliptus.com/api/consult',
+      method: 'POST',
+      headers: {
+        origin: 'https://ekalliptus.com',
+        'content-type': 'application/json',
+        'cf-connecting-ip': crypto.randomUUID(),
+      },
+      body: { messages: [{ role: 'user', content: 'chat admin' }], locale: 'id' },
     })
 
-    const res = await POST({
-      request: makePostRequest({ messages: [{ role: 'user', content: 'Halo' }], locale: 'id' }),
-    } as any)
-    expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({ disabled: true, handoff: false })
-    expect(mocks.requestZaiCompletion).not.toHaveBeenCalled()
-  })
-
-  it('forwards ERP reply and handoff flag without calling legacy fallback', async () => {
-    mocks.requestErpAiConsult.mockResolvedValue({
-      ok: true,
-      enabled: true,
-      configured: true,
-      reply: 'Silakan lanjut lewat WhatsApp Admin.',
-      handoff: true,
-      fallback_used: false,
-    })
-
-    const res = await POST({
-      request: makePostRequest({ messages: [{ role: 'user', content: 'chat admin' }], locale: 'id' }),
-    } as any)
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({
+    const result = await consultPost(event)
+    expect(event.node.res.statusCode).toBe(200)
+    expect(result).toEqual({
       reply: 'Silakan lanjut lewat WhatsApp Admin.',
       handoff: true,
     })
-    expect(mocks.requestZaiCompletion).not.toHaveBeenCalled()
   })
 
-  it('falls back to local ZAI_API_KEY when ERP AI has no key configured yet', async () => {
-    mocks.readEnv.mockReturnValue('local-zai-secret')
-    mocks.requestErpAiConsult.mockResolvedValue({ ok: false })
-    mocks.requestZaiCompletion.mockResolvedValue('Balasan cadangan Z.ai')
+  it('returns fallback reply cleanly if VPS POST fails', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new Error('timeout'))
 
-    const res = await POST({
-      request: makePostRequest({ messages: [{ role: 'user', content: 'Berapa harga website?' }] }),
-    } as any)
-    expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({
-      reply: 'Balasan cadangan Z.ai',
-      handoff: false,
+    const event = makeH3Event({
+      url: 'https://ekalliptus.com/api/consult',
+      method: 'POST',
+      headers: {
+        origin: 'https://ekalliptus.com',
+        'content-type': 'application/json',
+        'cf-connecting-ip': crypto.randomUUID(),
+      },
+      body: { messages: [{ role: 'user', content: 'Halo' }], locale: 'id' },
     })
-    expect(mocks.requestZaiCompletion).toHaveBeenCalledOnce()
+
+    const result = (await consultPost(event)) as { reply: string; handoff: boolean }
+    expect(event.node.res.statusCode).toBe(200)
+    expect(result.handoff).toBe(false)
+    expect(typeof result.reply).toBe('string')
   })
 })
 

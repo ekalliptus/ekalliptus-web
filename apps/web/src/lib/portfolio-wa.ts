@@ -26,7 +26,7 @@ export function hasListedPortfolioPrice(project: {
 }): boolean {
   if (project.price_type === 'negotiable') return false
   const digits = project.price_amount?.replace(/\D/g, '') ?? ''
-  return digits.length > 0 && BigInt(digits) > 0n
+  return digits.length > 0 && BigInt(digits) > BigInt(0)
 }
 
 export function formatListedPortfolioPrice(
@@ -48,7 +48,7 @@ export function formatPortfolioPrice(
   locale = 'id',
 ): string {
   const digits = project.price_amount?.replace(/\D/g, '') ?? ''
-  const hasPositivePrice = digits.length > 0 && BigInt(digits) > 0n
+  const hasPositivePrice = digits.length > 0 && BigInt(digits) > BigInt(0)
   if (project.price_type === 'negotiable' || !hasPositivePrice) {
     return locale === 'id' ? 'Diskusi Harga' : 'Discuss Price'
   }

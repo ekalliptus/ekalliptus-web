@@ -4,12 +4,8 @@ import tailwindAnimate from 'tailwindcss-animate'
 export default {
     darkMode: 'class',
     content: [
-        './src/components/**/*.{js,ts,jsx,tsx,astro}',
-        './src/layouts/**/*.astro',
-        './src/pages/**/*.astro',
-        './src/config/**/*.ts',
-        './src/utils/**/*.{js,ts}',
-        './src/**/*.astro'
+        './src/**/*.{vue,js,ts,tsx}',
+        './server/**/*.ts'
     ],
     theme: {
         extend: {

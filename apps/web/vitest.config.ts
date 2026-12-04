@@ -10,14 +10,14 @@ export default defineConfig({
     globals: true,
     environment: 'happy-dom',
     include: ['**/*.{test,spec}.{js,ts}'],
-    exclude: ['**/node_modules/**', '.opencode/**', '.nuxt/**', 'dist/**', '.astro/**'],
+    exclude: ['**/node_modules/**', '.opencode/**', '.nuxt/**', '.output/**', '.wrangler/**', 'dist/**', '.astro/**'],
     testTimeout: 10000
   },
   resolve: {
     alias: {
-      '~': resolve(__dirname, '.'),
-      '@': resolve(__dirname, '.'),
-      'astro:middleware': resolve(__dirname, 'src/__mocks__/astro-middleware.ts'),
+      '~': resolve(__dirname, 'src'),
+      '@': resolve(__dirname, 'src'),
+      '#imports': resolve(__dirname, 'src/__mocks__/nuxt-imports.ts'),
       'cloudflare:workers': resolve(__dirname, 'src/__mocks__/cloudflare-workers.ts')
     }
   }

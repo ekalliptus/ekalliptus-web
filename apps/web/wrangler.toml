@@ -4,9 +4,11 @@ compatibility_date = "2026-03-12"
 compatibility_flags = ["nodejs_compat"]
 
 # Workers Static Assets model (NOT Pages). Deploy via `wrangler deploy`.
-# The @astrojs/cloudflare adapter writes .wrangler/deploy/config.json (a
-# redirect to dist/server/wrangler.json) at build time so a root
-# `wrangler deploy` picks up main=entry.mjs + the assets binding automatically.
+# Nitro's cloudflare_module preset (deployConfig = true) emits:
+#   - .output/server/index.mjs        -> Worker entrypoint
+#   - .output/public/**               -> static assets
+#   - .output/server/wrangler.json    -> generated deploy config
+#   - .wrangler/deploy/config.json    -> redirect so `wrangler deploy` finds it.
 
 # KV namespace backing Astro's session API (adapter auto-binds "SESSION").
 [[kv_namespaces]]

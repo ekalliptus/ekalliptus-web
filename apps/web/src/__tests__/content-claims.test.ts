@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 const sourceRoot = join(process.cwd(), 'src')
 const self = import.meta.filename
-const extensions = new Set(['.astro', '.json', '.js', '.jsx', '.md', '.mdx', '.ts', '.tsx'])
+const extensions = new Set(['.astro', '.vue', '.json', '.js', '.jsx', '.md', '.mdx', '.ts', '.tsx'])
 
 function productionFiles(directory: string): string[] {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

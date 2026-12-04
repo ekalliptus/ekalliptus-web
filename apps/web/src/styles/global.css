@@ -121,7 +121,7 @@ html.theme-switching .studio-composition a {
 main { min-width: 0; }
 main .uppercase { text-transform: none; letter-spacing: .015em; }
 main > section:not(#home) h2 { line-height: 1.12; }
-.studio-hero { max-width: 1280px; margin: auto; padding: 6rem 2rem 7rem; display: grid; grid-template-columns: 1.12fr 1fr; gap: 4rem; align-items: center; width: 100%; }
+.studio-hero { max-width: 1280px; margin: auto; padding: 6rem 2rem 7rem; display: grid; grid-template-columns: 1.12fr 1fr; gap: 4rem; align-items: center; width: 100%; overflow-x: clip; }
 .hero-location { font-size: .82rem; margin-bottom: 1.75rem; color: hsl(var(--muted-foreground)); }
 .hero-copy h1 { font-size: clamp(2.7rem, 4.7vw, 4.5rem); line-height: 1.04; font-weight: 700; }
 .hero-description { max-width: 48ch; margin-top: 1.75rem; font-size: 1.05rem; line-height: 1.8; color: hsl(var(--muted-foreground)); }
@@ -209,6 +209,7 @@ footer { background: hsl(var(--secondary)) !important; }
   .studio-hero { grid-template-columns: 1fr; padding: 4rem 1.25rem 3rem; gap: 2.5rem; }
   .hero-copy h1 { max-width: 16ch; }
   .studio-composition { width: min(100%, 420px); height: 440px; margin-inline: auto; }
+  .mobile-object { right: .5rem; }
   .studio-services { padding: 3rem 1.25rem; }
   .services-heading { grid-template-columns: 1fr; gap: 1rem; }
   .service-row { grid-template-columns: 48px 1fr 20px; gap: 1rem; }

@@ -229,10 +229,12 @@ export async function fetchPublicPortfolio(options?: {
   limit?: number
   fetchImpl?: typeof fetch
   baseUrl?: string
+  useSameOriginProxy?: boolean
   cacheTtlSeconds?: number
   bypassCache?: boolean
 }): Promise<PortfolioListResult> {
-  const baseUrl = resolvePortfolioApiBaseUrl(options?.baseUrl)
+  const useProxy = Boolean(options?.useSameOriginProxy)
+  const baseUrl = useProxy ? 'same-origin' : resolvePortfolioApiBaseUrl(options?.baseUrl)
   const params = new URLSearchParams()
   if (options?.category && options.category !== 'all') params.set('category', options.category)
   if (options?.featured) params.set('featured', 'true')
@@ -254,7 +256,8 @@ export async function fetchPublicPortfolio(options?: {
   }
 
   try {
-    const res = await fetchWithTimeout(`${baseUrl}/api/public/portfolio${qs}`, fetchImpl)
+    const endpoint = useProxy ? `/api/portfolio${qs}` : `${baseUrl}/api/public/portfolio${qs}`
+    const res = await fetchWithTimeout(endpoint, fetchImpl)
     if (!res.ok) {
       return { status: 'error', message: `Layanan katalog merespons HTTP ${res.status}.` }
     }
@@ -282,6 +285,7 @@ export async function fetchPublicPortfolioBySlug(
   options?: {
     fetchImpl?: typeof fetch
     baseUrl?: string
+    useSameOriginProxy?: boolean
     cacheTtlSeconds?: number
     bypassCache?: boolean
   },
@@ -290,7 +294,8 @@ export async function fetchPublicPortfolioBySlug(
   if (!cleanSlug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleanSlug)) {
     return { status: 'not_found' }
   }
-  const baseUrl = resolvePortfolioApiBaseUrl(options?.baseUrl)
+  const useProxy = Boolean(options?.useSameOriginProxy)
+  const baseUrl = useProxy ? 'same-origin' : resolvePortfolioApiBaseUrl(options?.baseUrl)
   const fetchImpl = options?.fetchImpl ?? fetch
   const ttlSeconds = options?.cacheTtlSeconds ?? PORTFOLIO_CACHE_TTL_SECONDS
   const bypassCache = options?.bypassCache ?? (Boolean(options?.fetchImpl) && options?.cacheTtlSeconds === undefined)
@@ -307,10 +312,10 @@ export async function fetchPublicPortfolioBySlug(
   }
 
   try {
-    const res = await fetchWithTimeout(
-      `${baseUrl}/api/public/portfolio/${encodeURIComponent(cleanSlug)}`,
-      fetchImpl,
-    )
+    const endpoint = useProxy
+      ? `/api/portfolio/${encodeURIComponent(cleanSlug)}`
+      : `${baseUrl}/api/public/portfolio/${encodeURIComponent(cleanSlug)}`
+    const res = await fetchWithTimeout(endpoint, fetchImpl)
     if (res.status === 404) {
       return { status: 'not_found' }
     }
