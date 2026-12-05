@@ -69,12 +69,8 @@ export function useHeroMotion(stageRef: Ref<HTMLElement | null>) {
     const el = resolveElement(stageRef.value)
     if (!el) return
 
-    if (prefersReducedMotion()) {
-      el.style.setProperty('--hero-scroll-y', '0')
-      el.style.setProperty('--hero-ptr-x', '0')
-      el.style.setProperty('--hero-ptr-y', '0')
-      return
-    }
+    const reduced = prefersReducedMotion()
+    const ptrScale = reduced ? 0.45 : 1
 
     let inView = true
     let targetScrollY = 0
@@ -86,12 +82,17 @@ export function useHeroMotion(stageRef: Ref<HTMLElement | null>) {
     let lastTime = performance.now()
 
     const applyVars = () => {
-      el.style.setProperty('--hero-scroll-y', curScrollY.toFixed(4))
-      el.style.setProperty('--hero-ptr-x', curPtrX.toFixed(4))
-      el.style.setProperty('--hero-ptr-y', curPtrY.toFixed(4))
+      el.style.setProperty('--hero-scroll-y', reduced ? '0' : curScrollY.toFixed(4))
+      el.style.setProperty('--hero-ptr-x', (curPtrX * ptrScale).toFixed(4))
+      el.style.setProperty('--hero-ptr-y', (curPtrY * ptrScale).toFixed(4))
     }
 
     const updateScrollTarget = () => {
+      if (reduced) {
+        targetScrollY = 0
+        curScrollY = 0
+        return
+      }
       const rect = el.getBoundingClientRect()
       const total = Math.max(1, rect.height || window.innerHeight)
       const scrolledOut = Math.min(1, Math.max(-0.15, -rect.top / total))
@@ -150,13 +151,16 @@ export function useHeroMotion(stageRef: Ref<HTMLElement | null>) {
       el.addEventListener('pointerleave', onPointerLeave, { passive: true })
     }
 
-    onScroll = updateScrollTarget
-    window.addEventListener('scroll', updateScrollTarget, { passive: true })
+    if (!reduced) {
+      onScroll = updateScrollTarget
+      window.addEventListener('scroll', updateScrollTarget, { passive: true })
+    }
 
     if (typeof IntersectionObserver === 'function') {
       observer = new IntersectionObserver(
         (entries) => {
           inView = Boolean(entries[0]?.isIntersecting)
+          el.classList.toggle('is-hero-paused', !inView)
           if (inView) updateScrollTarget()
         },
         { threshold: 0 },
@@ -164,6 +168,7 @@ export function useHeroMotion(stageRef: Ref<HTMLElement | null>) {
       observer.observe(el)
     }
 
+    applyVars()
     updateScrollTarget()
   })
 

@@ -47,4 +47,20 @@ describe('motion, view transition, and GPU shimmer invariants', () => {
     expect(portfolioIndexSource).toContain('<SmoothImage')
     expect(portfolioIndexSource).toContain('skel-bone')
   })
+
+  it('wires bespoke ServiceEmblem SVGs and organic floating hero motion keyframes', () => {
+    const emblemSource = fs.readFileSync(path.join(srcDir, 'components/ServiceEmblem.vue'), 'utf8')
+    const servicesSource = fs.readFileSync(path.join(srcDir, 'components/Services.vue'), 'utf8')
+    const css = fs.readFileSync(path.join(srcDir, 'styles/global.css'), 'utf8')
+
+    expect(emblemSource).toContain('websiteDevelopment')
+    expect(emblemSource).toContain('mobileAppDevelopment')
+    expect(emblemSource).toContain('websiteMaintenance')
+    expect(servicesSource).toContain('<ServiceEmblem')
+    expect(css).toContain('hero-float-web')
+    expect(css).toContain('hero-float-mobile')
+    expect(css).toContain('hero-float-badge')
+    expect(css).toContain('is-hero-paused')
+    expect(css).toContain('.service-symbol--website')
+  })
 })

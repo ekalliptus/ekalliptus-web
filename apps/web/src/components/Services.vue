@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ArrowUpRight, Globe, ShieldCheck, Smartphone } from 'lucide-vue-next'
+import { ArrowUpRight } from 'lucide-vue-next'
+import ServiceEmblem from './ServiceEmblem.vue'
 import { useScrollReveal } from '../composables/useScrollMotion'
 import { useSiteLocale } from '../composables/useSiteLocale'
 
@@ -9,9 +10,9 @@ const sectionRef = ref<HTMLElement | null>(null)
 useScrollReveal(sectionRef)
 
 const services = [
-  { key: 'websiteDevelopment', icon: Globe, href: '/services/website' },
-  { key: 'mobileAppDevelopment', icon: Smartphone, href: '/services/mobile-app' },
-  { key: 'websiteMaintenance', icon: ShieldCheck, href: '/services/maintenance' },
+  { key: 'websiteDevelopment', badgeClass: 'service-symbol--website', href: '/services/website' },
+  { key: 'mobileAppDevelopment', badgeClass: 'service-symbol--mobile', href: '/services/mobile-app' },
+  { key: 'websiteMaintenance', badgeClass: 'service-symbol--maintenance', href: '/services/maintenance' },
 ] as const
 
 const featureIndices = [0, 1, 2, 3] as const
@@ -32,8 +33,8 @@ const featureIndices = [0, 1, 2, 3] as const
         data-reveal
         :style="{ '--reveal-delay': `${idx * 70}ms` }"
       >
-        <span class="service-symbol">
-          <component :is="service.icon" :size="30" aria-hidden="true" />
+        <span class="service-symbol" :class="service.badgeClass">
+          <ServiceEmblem :kind="service.key" />
         </span>
         <h3>{{ t(`services.cards.${service.key}.title`) }}</h3>
         <div>
