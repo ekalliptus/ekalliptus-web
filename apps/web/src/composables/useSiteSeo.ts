@@ -75,7 +75,6 @@ export function useSiteSeo(options: SiteSeoOptions) {
     htmlAttrs: {
       lang: () => activeLang.value,
       dir: () => activeDir.value,
-      class: 'scroll-smooth',
       'data-adsense': () => (toValue(options.adsense) ? 'true' : undefined),
     },
     title: () => toValue(options.title),

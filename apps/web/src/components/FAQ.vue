@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ArrowRight, ChevronDown } from 'lucide-vue-next'
+import { useScrollReveal } from '../composables/useScrollMotion'
 import { useSiteLocale } from '../composables/useSiteLocale'
 
 const { t, lp } = useSiteLocale()
+const sectionRef = ref<HTMLElement | null>(null)
+useScrollReveal(sectionRef)
 
 const FAQ_COUNT = 8
 
@@ -31,9 +34,9 @@ function toggleItem(index: number) {
 </script>
 
 <template>
-  <section id="faq" class="content-vis relative px-4 py-24">
+  <section id="faq" ref="sectionRef" class="content-vis relative px-4 py-24">
     <div class="relative z-10 mx-auto max-w-3xl">
-      <div class="mx-auto mb-12 text-center">
+      <div class="mx-auto mb-12 text-center" data-reveal>
         <div
           class="inline-flex items-center gap-2 rounded-full bg-card/20 px-5 py-2 text-[0.65rem] font-semibold uppercase tracking-[0.6em] text-muted-foreground mb-6"
         >
@@ -50,6 +53,8 @@ function toggleItem(index: number) {
           :key="index"
           class="glass-panel rounded-2xl overflow-hidden"
           data-faq-item
+          data-reveal
+          :style="{ '--reveal-delay': `${Math.min(index, 4) * 50}ms` }"
         >
           <button
             type="button"
@@ -70,16 +75,14 @@ function toggleItem(index: number) {
 
           <div
             :id="`faq-content-${index}`"
-            class="faq-content px-6 overflow-hidden transition-all duration-300"
-            :style="
-              isOpen(index)
-                ? { maxHeight: '500px', paddingBottom: '1rem' }
-                : { maxHeight: '0px', paddingBottom: '0px' }
-            "
+            class="faq-content faq-grid-panel"
+            :class="{ 'is-open': isOpen(index) }"
           >
-            <p class="text-muted-foreground text-sm leading-relaxed">
-              {{ item.answer }}
-            </p>
+            <div class="faq-grid-inner">
+              <p class="text-muted-foreground text-sm leading-relaxed">
+                {{ item.answer }}
+              </p>
+            </div>
           </div>
         </div>
       </div>

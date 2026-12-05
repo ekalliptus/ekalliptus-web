@@ -4,6 +4,7 @@ import { createError, useAsyncData, useHead, useRuntimeConfig } from '#imports'
 import { ArrowRight, Calendar, Clock, User } from 'lucide-vue-next'
 import AdUnit from '~/components/AdUnit.vue'
 import Navigation from '~/components/Navigation.vue'
+import SmoothImage from '~/components/SmoothImage.vue'
 import { useSiteLocale } from '~/composables/useSiteLocale'
 import { useSiteSeo } from '~/composables/useSiteSeo'
 import { serializeJsonLd } from '~/lib/article-html'
@@ -242,12 +243,13 @@ onMounted(() => {
                   :to="blogPath(featuredPost.id)"
                   class="block lg:w-1/2 aspect-video lg:aspect-auto overflow-hidden"
                 >
-                  <img
+                  <SmoothImage
                     :src="featuredPost.data.image"
+                    fallback-src="/blog/placeholder.svg"
                     :alt="featuredPost.data.imageAlt || featuredPost.data.title"
                     width="1200"
                     height="630"
-                    class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    img-class="object-cover transition-transform duration-500 group-hover:scale-105"
                     loading="eager"
                     fetchpriority="high"
                     decoding="async"
@@ -333,15 +335,15 @@ onMounted(() => {
                     :to="blogPath(post.id)"
                     class="block aspect-video overflow-hidden bg-card/30"
                   >
-                    <img
+                    <SmoothImage
                       :src="post.data.image || '/blog/placeholder.svg'"
+                      fallback-src="/blog/placeholder.svg"
                       :alt="post.data.imageAlt || post.data.title"
                       width="1200"
                       height="630"
-                      class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      img-class="object-cover transition-transform duration-500 group-hover:scale-105"
                       :loading="index < 3 ? 'eager' : 'lazy'"
                       decoding="async"
-                      @error="handleImgError"
                     />
                   </NuxtLink>
 

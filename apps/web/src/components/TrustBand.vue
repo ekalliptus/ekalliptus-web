@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import { useScrollReveal } from '../composables/useScrollMotion'
 import { useSiteLocale } from '../composables/useSiteLocale'
 
 const { t } = useSiteLocale()
+const sectionRef = ref<HTMLElement | null>(null)
+useScrollReveal(sectionRef)
 
 const tech = [
   'Astro',
@@ -19,9 +23,9 @@ const tech = [
 </script>
 
 <template>
-  <section id="tech" class="content-vis relative px-4 py-16 sm:py-20">
+  <section id="tech" ref="sectionRef" class="content-vis relative px-4 py-16 sm:py-20">
     <div class="mx-auto max-w-5xl">
-      <div class="mx-auto mb-8 max-w-2xl text-center">
+      <div class="mx-auto mb-8 max-w-2xl text-center" data-reveal>
         <span class="text-xs font-semibold uppercase tracking-[0.35em] text-primary">
           {{ t('home.trust.eyebrow') }}
         </span>
@@ -33,7 +37,7 @@ const tech = [
         </p>
       </div>
 
-      <ul class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+      <ul class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3" data-reveal>
         <li
           v-for="name in tech"
           :key="name"

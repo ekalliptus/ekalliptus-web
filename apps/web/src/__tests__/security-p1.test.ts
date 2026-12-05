@@ -18,7 +18,7 @@ import {
   type AdminSession,
   type UserRole
 } from '@ekalliptus/core'
-import { applyAdminSecurityHeaders } from '../../../admin/app/lib/security-headers'
+import { applyAdminSecurityHeaders } from '../../../admin/src/lib/security-headers'
 
 const makeSession = (role: UserRole): AdminSession => ({
   user: { id: `user-${role}`, email: `${role}@ekalliptus.com` } as AdminSession['user'],

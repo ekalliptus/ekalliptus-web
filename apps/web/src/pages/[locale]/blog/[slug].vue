@@ -4,6 +4,7 @@ import { createError, useAsyncData, useHead, useRoute, useRuntimeConfig } from '
 import { Calendar, Clock, List, User } from 'lucide-vue-next'
 import AdUnit from '~/components/AdUnit.vue'
 import Navigation from '~/components/Navigation.vue'
+import SmoothImage from '~/components/SmoothImage.vue'
 import SocialShare from '~/components/SocialShare.vue'
 import { useSiteLocale } from '~/composables/useSiteLocale'
 import { useSiteSeo } from '~/composables/useSiteSeo'
@@ -362,17 +363,17 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <div class="mb-6">
-            <img
+          <div class="mb-6 aspect-[40/21] overflow-hidden rounded-xl bg-card/30">
+            <SmoothImage
               :src="post.data.image"
+              fallback-src="/blog/placeholder.svg"
               :alt="post.data.imageAlt || post.data.title"
               width="1200"
               height="630"
-              class="aspect-[40/21] w-full rounded-xl object-cover bg-card/30"
+              img-class="object-cover"
               loading="eager"
               fetchpriority="high"
               decoding="async"
-              @error="handleImgError"
             />
           </div>
 

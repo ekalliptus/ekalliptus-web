@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useAsyncData, useRuntimeConfig } from '#imports'
 import { ArrowUpRight, ExternalLink, MessageCircle, RefreshCw } from 'lucide-vue-next'
+import SmoothImage from './SmoothImage.vue'
+import { useParallaxMedia, useScrollReveal } from '../composables/useScrollMotion'
 import { useSiteLocale } from '../composables/useSiteLocale'
 import { waLink } from '../lib/constants'
 import { fetchPublicPortfolio, type PublicPortfolioProject } from '../lib/portfolio'
@@ -10,6 +12,10 @@ import { buildPortfolioWaUrl, formatListedPortfolioPrice } from '../lib/portfoli
 const { t, locale, lp } = useSiteLocale()
 const config = useRuntimeConfig()
 const serverBaseUrl = import.meta.server ? (config.erpApiBaseUrl as string) : undefined
+const sectionRef = ref<HTMLElement | null>(null)
+const flagshipMediaRef = ref<HTMLElement | null>(null)
+useScrollReveal(sectionRef)
+useParallaxMedia(flagshipMediaRef, 14)
 
 const {
   data: res,
@@ -61,8 +67,8 @@ function listedPrice(item: PublicPortfolioProject): string | null {
 </script>
 
 <template>
-  <section id="portfolio" class="portfolio-showcase-band content-vis scroll-mt-24">
-    <div class="portfolio-band-head">
+  <section id="portfolio" ref="sectionRef" class="portfolio-showcase-band content-vis scroll-mt-24">
+    <div class="portfolio-band-head" data-reveal>
       <div>
         <h2>{{ t('portfolio.homeTitle') }}</h2>
         <p>{{ t('portfolio.homeSubtitle') }}</p>
@@ -75,16 +81,30 @@ function listedPrice(item: PublicPortfolioProject): string | null {
 
     <div
       v-if="pending && !res"
-      class="mx-auto max-w-[1216px] rounded-2xl border border-border bg-card p-6 sm:p-8"
+      class="mx-auto max-w-[1216px] space-y-8"
       aria-busy="true"
     >
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div class="aspect-[16/10] w-full rounded-xl async-pending" />
-        <div class="flex flex-col justify-center gap-4">
-          <div class="h-6 w-36 rounded-full async-pending" />
-          <div class="h-8 w-3/4 rounded-lg async-pending" />
-          <div class="h-16 w-full rounded-lg async-pending" />
-          <div class="h-11 w-48 rounded-lg async-pending" />
+      <div class="rounded-2xl border border-border bg-card p-6 sm:p-8">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="aspect-[16/10] w-full rounded-xl skel-bone" />
+          <div class="flex flex-col justify-center gap-4">
+            <div class="h-6 w-36 rounded-full skel-bone" />
+            <div class="h-8 w-3/4 rounded-lg skel-bone" />
+            <div class="h-16 w-full rounded-lg skel-bone" />
+            <div class="h-11 w-48 rounded-lg skel-bone" />
+          </div>
+        </div>
+      </div>
+      <div class="portfolio-grid">
+        <div
+          v-for="idx in 2"
+          :key="idx"
+          class="rounded-2xl border border-border bg-card p-5 space-y-4"
+        >
+          <div class="aspect-[16/10] w-full rounded-xl skel-bone" />
+          <div class="h-5 w-28 rounded-full skel-bone" />
+          <div class="h-7 w-4/5 rounded-lg skel-bone" />
+          <div class="h-11 w-40 rounded-lg skel-bone" />
         </div>
       </div>
     </div>
@@ -115,9 +135,13 @@ function listedPrice(item: PublicPortfolioProject): string | null {
     </div>
 
     <div v-else-if="featured">
-      <article class="portfolio-flagship">
-        <NuxtLink :to="lp(`/portfolio/${featured.slug}`)" class="portfolio-media-frame">
-          <img
+      <article class="portfolio-flagship" data-reveal>
+        <NuxtLink
+          ref="flagshipMediaRef"
+          :to="lp(`/portfolio/${featured.slug}`)"
+          class="portfolio-media-frame"
+        >
+          <SmoothImage
             v-if="featured.cover_image_url"
             :src="featured.cover_image_url"
             :alt="featured.title"
@@ -125,6 +149,7 @@ function listedPrice(item: PublicPortfolioProject): string | null {
             height="800"
             loading="lazy"
             decoding="async"
+            :parallax="true"
           />
           <div v-else class="portfolio-cover-fallback">
             <span class="text-xs font-semibold uppercase tracking-wider">
@@ -203,9 +228,15 @@ function listedPrice(item: PublicPortfolioProject): string | null {
       </article>
 
       <div v-if="companions.length > 0" class="portfolio-grid">
-        <article v-for="item in companions" :key="item.id" class="portfolio-card">
+        <article
+          v-for="(item, idx) in companions"
+          :key="item.id"
+          class="portfolio-card"
+          data-reveal
+          :style="{ '--reveal-delay': `${idx * 80}ms` }"
+        >
           <NuxtLink :to="lp(`/portfolio/${item.slug}`)" class="portfolio-media-frame">
-            <img
+            <SmoothImage
               v-if="item.cover_image_url"
               :src="item.cover_image_url"
               :alt="item.title"

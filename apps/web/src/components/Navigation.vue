@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowUpRight, Languages, Menu, Moon, Sun, X } from 'lucide-vue-next'
+import { useScrollProgress } from '../composables/useScrollMotion'
 import { useSiteLocale } from '../composables/useSiteLocale'
 import { localizedPath, type Locale } from '../lib/locale-routing'
 
@@ -45,6 +46,7 @@ const blogUnavailableNotice = 'Artikel hanya tersedia dalam Bahasa Indonesia'
 const route = useRoute()
 const router = useRouter()
 const { locale, publicPathname, t, lp } = useSiteLocale()
+const { progress: scrollProgress } = useScrollProgress()
 
 const currentLanguage = computed(
   () => languages.find((lang) => lang.code === locale.value) || languages[0],
@@ -95,19 +97,6 @@ function toggleTheme(event: MouseEvent) {
   const newDark = !root.classList.contains('dark')
   const nextMode: 'light' | 'dark' = newDark ? 'dark' : 'light'
 
-  const reducedMotion =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  if (reducedMotion) {
-    root.classList.remove('theme-switching', 'theme-transitioning')
-    root.classList.toggle('dark', newDark)
-    isDark.value = newDark
-    persistTheme(nextMode)
-    pendingThemePersist = null
-    return
-  }
-
   const vw = Math.max(window.innerWidth, document.documentElement.clientWidth)
   const vh = Math.max(
     window.innerHeight,
@@ -115,12 +104,14 @@ function toggleTheme(event: MouseEvent) {
     window.visualViewport ? window.visualViewport.height : 0,
   )
   const target = event.currentTarget as HTMLElement | null
-  let x = vw - 40
-  let y = 32
+  let x = vw - 44
+  let y = 42
   if (target && typeof target.getBoundingClientRect === 'function') {
     const r = target.getBoundingClientRect()
-    x = r.left + r.width / 2
-    y = r.top + r.height / 2
+    if (r.width > 0 && r.height > 0) {
+      x = r.left + r.width / 2
+      y = r.top + r.height / 2
+    }
   }
   x = Math.round(x)
   y = Math.round(y)
@@ -140,10 +131,11 @@ function toggleTheme(event: MouseEvent) {
       }
       pendingThemePersist = nextMode
 
-      const transition = document.startViewTransition(() => {
+      const transition = document.startViewTransition(async () => {
         root.classList.add('theme-switching')
         root.classList.toggle('dark', newDark)
         isDark.value = newDark
+        await nextTick()
       })
 
       void transition.ready
@@ -157,8 +149,8 @@ function toggleTheme(event: MouseEvent) {
               ],
             },
             {
-              duration: 420,
-              easing: 'cubic-bezier(0.32, 0, 0.68, 1)',
+              duration: 480,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
               fill: 'both',
               pseudoElement: '::view-transition-new(root)',
             },
@@ -441,7 +433,7 @@ onUnmounted(() => {
         <button
           id="theme-toggle"
           type="button"
-          class="cursor-interactive hidden h-11 w-11 items-center justify-center rounded-full transition hover:bg-card/20 md:flex"
+          class="cursor-interactive hidden h-11 w-11 items-center justify-center rounded-full transition-transform duration-150 hover:bg-card/20 active:scale-95 md:flex"
           aria-label="Toggle theme"
           @click="toggleTheme"
         >
@@ -479,6 +471,15 @@ onUnmounted(() => {
         </button>
       </div>
     </nav>
+    <div
+      class="scroll-progress-track"
+      aria-hidden="true"
+    >
+      <div
+        class="scroll-progress-bar"
+        :style="{ transform: `scale3d(${scrollProgress}, 1, 1)` }"
+      />
+    </div>
   </header>
 
   <div

@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { ArrowUpRight, Globe, ShieldCheck, Smartphone } from 'lucide-vue-next'
+import { useHeroMotion } from '../composables/useScrollMotion'
 import { useSiteLocale } from '../composables/useSiteLocale'
 
 const { t, lp } = useSiteLocale()
+const heroRef = ref<HTMLElement | null>(null)
+useHeroMotion(heroRef)
 </script>
 
 <template>
-  <section id="home" class="studio-hero scroll-mt-24">
+  <section id="home" ref="heroRef" class="studio-hero scroll-mt-24">
     <div class="hero-copy">
       <p class="hero-location">Ekalliptus Digital / Indonesia</p>
       <h1>
@@ -25,7 +29,7 @@ const { t, lp } = useSiteLocale()
     <div class="studio-composition">
       <div class="composition-caption">{{ t('home.hero.badge') }}</div>
 
-      <NuxtLink :to="lp('/services/website')" class="web-object">
+      <NuxtLink :to="lp('/services/website')" class="web-object hero-obj-1">
         <div class="object-toolbar">
           <span></span><span></span><span></span>
           <Globe :size="18" aria-hidden="true" />
@@ -46,7 +50,7 @@ const { t, lp } = useSiteLocale()
         </div>
       </NuxtLink>
 
-      <NuxtLink :to="lp('/services/mobile-app')" class="mobile-object">
+      <NuxtLink :to="lp('/services/mobile-app')" class="mobile-object hero-obj-2">
         <span class="phone-speaker" aria-hidden="true"></span>
         <Smartphone :size="30" aria-hidden="true" />
         <strong>{{ t('services.cards.mobileAppDevelopment.title') }}</strong>
@@ -54,7 +58,7 @@ const { t, lp } = useSiteLocale()
         <ArrowUpRight aria-hidden="true" />
       </NuxtLink>
 
-      <NuxtLink :to="lp('/services/maintenance')" class="maintenance-object">
+      <NuxtLink :to="lp('/services/maintenance')" class="maintenance-object hero-obj-3">
         <ShieldCheck :size="24" aria-hidden="true" />
         <span>{{ t('services.cards.websiteMaintenance.title') }}</span>
         <ArrowUpRight :size="18" aria-hidden="true" />

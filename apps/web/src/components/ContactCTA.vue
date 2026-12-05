@@ -1,15 +1,22 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { Mail, MessageCircle, Navigation, Phone } from 'lucide-vue-next'
+import { useScrollReveal } from '../composables/useScrollMotion'
 import { useSiteLocale } from '../composables/useSiteLocale'
 import { BUSINESS_EMAIL, waLink } from '../lib/constants'
 
 const { t } = useSiteLocale()
+const sectionRef = ref<HTMLElement | null>(null)
+useScrollReveal(sectionRef)
 </script>
 
 <template>
-  <section id="contact" class="content-vis relative px-4 py-24">
+  <section id="contact" ref="sectionRef" class="content-vis relative px-4 py-24">
     <div class="relative z-10 mx-auto max-w-4xl">
-      <div class="glass-panel neon-border rounded-2xl sm:rounded-3xl p-6 sm:p-8 md:p-12 text-center">
+      <div
+        class="glass-panel neon-border rounded-2xl sm:rounded-3xl p-6 sm:p-8 md:p-12 text-center"
+        data-reveal
+      >
         <div
           class="inline-flex items-center gap-2 rounded-full bg-primary/10 px-4 sm:px-5 py-2 text-[0.6rem] sm:text-[0.65rem] font-semibold uppercase tracking-[0.5em] sm:tracking-[0.6em] text-primary mb-4 sm:mb-6"
         >

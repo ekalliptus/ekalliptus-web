@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { useAsyncData, useHead, useRuntimeConfig } from '#imports'
 import { ArrowUpRight, ExternalLink, MessageCircle } from 'lucide-vue-next'
 import Navigation from '~/components/Navigation.vue'
+import SmoothImage from '~/components/SmoothImage.vue'
+import { useParallaxMedia, useScrollReveal } from '~/composables/useScrollMotion'
 import { useSiteLocale } from '~/composables/useSiteLocale'
 import { useSiteSeo } from '~/composables/useSiteSeo'
 import { serializeJsonLd } from '~/lib/article-html'
@@ -15,13 +17,22 @@ const config = useRuntimeConfig()
 const siteUrl = (config.public.siteUrl as string) || 'https://ekalliptus.com'
 const baseUrl = import.meta.server ? (config.erpApiBaseUrl as string) : undefined
 
-const { data: portfolioRes, refresh } = await useAsyncData('public-portfolio-list', () =>
+const {
+  data: portfolioRes,
+  pending,
+  refresh,
+} = await useAsyncData('public-portfolio-list', () =>
   fetchPublicPortfolio({
     limit: 50,
     baseUrl,
     useSameOriginProxy: !import.meta.server,
   }),
 )
+
+const catalogRef = ref<HTMLElement | null>(null)
+const flagshipMediaRef = ref<HTMLElement | null>(null)
+useScrollReveal(catalogRef)
+useParallaxMedia(flagshipMediaRef, 14)
 
 const hasError = computed(() => portfolioRes.value?.status === 'error')
 const items = computed<PublicPortfolioProject[]>(() =>
@@ -154,7 +165,39 @@ useHead({
           </div>
         </header>
 
-        <section v-if="hasError" class="rounded-2xl border border-border bg-card p-6 sm:p-8">
+        <section
+          v-if="pending && !portfolioRes"
+          class="space-y-8"
+          aria-busy="true"
+          :aria-label="t('portfolio.pageTitle')"
+        >
+          <div class="portfolio-flagship">
+            <div class="portfolio-media-frame skel-bone" />
+            <div class="flex flex-col justify-center gap-4 p-6 sm:p-8">
+              <div class="skel-bone h-5 w-28 rounded-full" />
+              <div class="skel-bone h-8 w-4/5 rounded-md" />
+              <div class="skel-bone h-4 w-full rounded" />
+              <div class="skel-bone h-4 w-5/6 rounded" />
+              <div class="flex gap-2 pt-2">
+                <div class="skel-bone h-10 w-36 rounded-md" />
+                <div class="skel-bone h-10 w-28 rounded-md" />
+              </div>
+            </div>
+          </div>
+          <div class="portfolio-grid">
+            <div v-for="n in 3" :key="n" class="portfolio-card">
+              <div class="portfolio-media-frame skel-bone" />
+              <div class="portfolio-card-body">
+                <div class="skel-bone h-5 w-24 rounded-full" />
+                <div class="skel-bone h-6 w-4/5 rounded-md" />
+                <div class="skel-bone h-4 w-full rounded" />
+                <div class="skel-bone h-9 w-full rounded-md pt-2" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section v-else-if="hasError" class="rounded-2xl border border-border bg-card p-6 sm:p-8">
           <h2 class="text-xl font-bold text-foreground">{{ t('portfolio.errorTitle') }}</h2>
           <p class="mt-2 max-w-2xl text-sm text-muted-foreground">
             {{ t('portfolio.errorBody') }}
@@ -199,23 +242,30 @@ useHead({
           </div>
         </section>
 
-        <div v-else id="portfolio-catalog-content">
+        <div v-else id="portfolio-catalog-content" ref="catalogRef">
           <article
             v-if="featured && showFeatured"
             class="portfolio-flagship"
+            data-reveal
             data-portfolio-card
             :data-category="featured.category"
           >
-            <NuxtLink :to="lp(`/portfolio/${featured.slug}`)" class="portfolio-media-frame">
-              <img
+            <NuxtLink
+              ref="flagshipMediaRef"
+              :to="lp(`/portfolio/${featured.slug}`)"
+              class="portfolio-media-frame"
+            >
+              <SmoothImage
                 v-if="featured.cover_image_url"
                 :src="featured.cover_image_url"
                 :alt="featured.title"
-                width="1280"
-                height="800"
+                :width="1280"
+                :height="800"
                 loading="eager"
                 fetchpriority="high"
                 decoding="async"
+                :parallax="true"
+                wrapper-class="h-full w-full"
               />
               <div v-else class="portfolio-cover-fallback">
                 <span class="text-xs font-semibold uppercase tracking-wider">
@@ -303,18 +353,20 @@ useHead({
               v-for="item in visibleRestItems"
               :key="item.id"
               class="portfolio-card"
+              data-reveal
               data-portfolio-card
               :data-category="item.category"
             >
               <NuxtLink :to="lp(`/portfolio/${item.slug}`)" class="portfolio-media-frame">
-                <img
+                <SmoothImage
                   v-if="item.cover_image_url"
                   :src="item.cover_image_url"
                   :alt="item.title"
-                  width="960"
-                  height="600"
+                  :width="960"
+                  :height="600"
                   loading="lazy"
                   decoding="async"
+                  wrapper-class="h-full w-full"
                 />
                 <div v-else class="portfolio-cover-fallback">
                   <span class="text-xs font-semibold uppercase tracking-wider">

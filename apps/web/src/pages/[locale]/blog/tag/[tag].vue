@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { createError, useAsyncData, useHead, useRoute, useRuntimeConfig } from '#imports'
 import { ArrowLeft, Calendar, User } from 'lucide-vue-next'
 import Navigation from '~/components/Navigation.vue'
+import SmoothImage from '~/components/SmoothImage.vue'
 import { useSiteLocale } from '~/composables/useSiteLocale'
 import { useSiteSeo } from '~/composables/useSiteSeo'
 import { serializeJsonLd } from '~/lib/article-html'
@@ -130,15 +131,15 @@ useHead({
               :to="blogPath(post.slug)"
               class="block aspect-video overflow-hidden bg-card/30"
             >
-              <img
+              <SmoothImage
                 :src="normalizeBlogImage(post.image)"
+                fallback-src="/blog/placeholder.svg"
                 :alt="post.image_alt || post.title"
                 width="1200"
                 height="630"
-                class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                img-class="object-cover transition-transform duration-500 group-hover:scale-105"
                 loading="lazy"
                 decoding="async"
-                @error="handleImgError"
               />
             </NuxtLink>
             <div class="p-5 sm:p-6">

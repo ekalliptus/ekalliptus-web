@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { FileText, Hammer, MessagesSquare, PackageCheck } from 'lucide-vue-next'
+import { useScrollReveal } from '../composables/useScrollMotion'
 import { useSiteLocale } from '../composables/useSiteLocale'
 
 const { t } = useSiteLocale()
+const sectionRef = ref<HTMLElement | null>(null)
+useScrollReveal(sectionRef)
 
 const steps = computed(() => [
   { icon: FileText, title: t('home.process.step1Title'), desc: t('home.process.step1Desc') },
@@ -14,9 +17,9 @@ const steps = computed(() => [
 </script>
 
 <template>
-  <section id="process" class="content-vis relative px-4 py-20 sm:py-24">
+  <section id="process" ref="sectionRef" class="content-vis relative px-4 py-20 sm:py-24">
     <div class="mx-auto max-w-6xl">
-      <div class="mx-auto mb-12 max-w-2xl text-center sm:mb-16">
+      <div class="mx-auto mb-12 max-w-2xl text-center sm:mb-16" data-reveal>
         <span class="text-xs font-semibold uppercase tracking-[0.35em] text-primary">
           {{ t('home.process.eyebrow') }}
         </span>
@@ -29,7 +32,13 @@ const steps = computed(() => [
       </div>
 
       <ol class="relative grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-        <li v-for="(step, i) in steps" :key="i" class="relative">
+        <li
+          v-for="(step, i) in steps"
+          :key="i"
+          class="relative"
+          data-reveal
+          :style="{ '--reveal-delay': `${i * 75}ms` }"
+        >
           <div class="flex items-center gap-3 lg:flex-col lg:items-start">
             <div
               class="relative z-10 inline-flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-2xl bg-background ring-1 ring-border"

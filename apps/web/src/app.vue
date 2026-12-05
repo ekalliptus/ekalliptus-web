@@ -32,18 +32,6 @@ onMounted(() => {
   if (main) {
     main.tabIndex = -1
   }
-  document.querySelectorAll<HTMLImageElement>('main img[loading="lazy"]').forEach((image) => {
-    const finish = () => {
-      image.classList.remove('image-pending')
-      image.removeAttribute('aria-busy')
-    }
-    image.addEventListener('load', finish, { once: true })
-    image.addEventListener('error', finish, { once: true })
-    if (!image.complete) {
-      image.classList.add('image-pending')
-      image.setAttribute('aria-busy', 'true')
-    }
-  })
 })
 </script>
 

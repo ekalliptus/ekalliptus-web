@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { createError, useAsyncData, useHead, useRoute, useRuntimeConfig } from '#imports'
 import { ArrowLeft, ArrowUpRight, Check, ExternalLink, MessageCircle } from 'lucide-vue-next'
 import Navigation from '~/components/Navigation.vue'
+import SmoothImage from '~/components/SmoothImage.vue'
 import { useSiteLocale } from '~/composables/useSiteLocale'
 import { useSiteSeo } from '~/composables/useSiteSeo'
 import { serializeJsonLd } from '~/lib/article-html'
@@ -242,9 +243,9 @@ useHead({
           <div class="space-y-8">
             <section :aria-label="t('portfolio.galleryLabel')" class="space-y-3">
               <div class="portfolio-media-frame">
-                <img
+                <SmoothImage
                   v-if="activeImageSrc"
-                  id="portfolio-main-image"
+                  img-id="portfolio-main-image"
                   :src="activeImageSrc"
                   :alt="activeImageAlt"
                   width="1280"
@@ -278,14 +279,14 @@ useHead({
                   :aria-label="`${t('portfolio.galleryLabel')} ${idx + 1}`"
                   @click="activeImageIndex = idx"
                 >
-                  <img
+                  <SmoothImage
                     :src="imgUrl"
                     alt=""
                     width="192"
                     height="120"
                     loading="lazy"
                     decoding="async"
-                    class="h-full w-full object-cover"
+                    img-class="object-cover"
                   />
                 </button>
               </div>
@@ -456,7 +457,7 @@ useHead({
           <div class="portfolio-grid">
             <article v-for="rel in relatedItems" :key="rel.id" class="portfolio-card">
               <NuxtLink :to="lp(`/portfolio/${rel.slug}`)" class="portfolio-media-frame">
-                <img
+                <SmoothImage
                   v-if="rel.cover_image_url"
                   :src="rel.cover_image_url"
                   :alt="rel.title"

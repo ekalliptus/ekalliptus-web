@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ArrowRight } from 'lucide-vue-next'
 import ConsultationDialog from '../../components/ConsultationDialog.vue'
 import ContactCTA from '../../components/ContactCTA.vue'
@@ -11,11 +11,15 @@ import Navigation from '../../components/Navigation.vue'
 import PortfolioShowcase from '../../components/PortfolioShowcase.vue'
 import ProcessSteps from '../../components/ProcessSteps.vue'
 import Services from '../../components/Services.vue'
+import SmoothImage from '../../components/SmoothImage.vue'
 import TrustBand from '../../components/TrustBand.vue'
+import { useScrollReveal } from '../../composables/useScrollMotion'
 import { useSiteLocale } from '../../composables/useSiteLocale'
 import { useSiteSeo } from '../../composables/useSiteSeo'
 
 const { t } = useSiteLocale()
+const blogSectionRef = ref<HTMLElement | null>(null)
+useScrollReveal(blogSectionRef)
 
 useSiteSeo({
   title: 'Ekalliptus Digital | Jasa Website & Aplikasi Mobile Indonesia',
@@ -35,18 +39,6 @@ const faqItems = computed(() => {
   }
   return items
 })
-
-function onBlogImageLoad(event: Event) {
-  const img = event.target as HTMLImageElement | null
-  img?.classList.add('img-loaded')
-}
-
-function onBlogImageError(event: Event) {
-  const img = event.target as HTMLImageElement | null
-  if (!img || img.dataset.fallbackApplied === 'true') return
-  img.dataset.fallbackApplied = 'true'
-  img.src = '/blog/placeholder.svg'
-}
 </script>
 
 <template>
@@ -65,10 +57,11 @@ function onBlogImageError(event: Event) {
       <ConsultationDialog />
       <EbotFab />
 
-      <section id="blog" class="content-vis px-4 py-16 sm:py-20">
+      <section id="blog" ref="blogSectionRef" class="content-vis px-4 py-16 sm:py-20">
         <div class="mx-auto max-w-6xl">
           <div
             class="mb-8 flex flex-col items-start justify-between gap-4 sm:mb-12 sm:flex-row sm:items-end"
+            data-reveal
           >
             <div>
               <span class="text-xs font-semibold uppercase tracking-[0.35em] text-primary">
@@ -94,18 +87,18 @@ function onBlogImageError(event: Event) {
             <NuxtLink
               to="/id/blog/jasa-pembuatan-website-tegal"
               class="group glass-card overflow-hidden rounded-3xl transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/5 cursor-interactive"
+              data-reveal
             >
-              <div class="skel-shimmer aspect-video overflow-hidden bg-card/30">
-                <img
+              <div class="aspect-video overflow-hidden bg-card/30">
+                <SmoothImage
                   src="/blog/jasa-website-tegal.svg"
+                  fallback-src="/blog/placeholder.svg"
                   alt="Jasa Pembuatan Website Tegal"
                   width="640"
                   height="360"
-                  class="img-skel h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  img-class="object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"
                   decoding="async"
-                  @load="onBlogImageLoad"
-                  @error="onBlogImageError"
                 />
               </div>
               <div class="p-5 sm:p-6">
@@ -128,18 +121,19 @@ function onBlogImageError(event: Event) {
             <NuxtLink
               to="/id/blog/biaya-pembuatan-aplikasi-android-ios"
               class="group glass-card overflow-hidden rounded-3xl transition-all hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/5 cursor-interactive"
+              data-reveal
+              :style="{ '--reveal-delay': '80ms' }"
             >
-              <div class="skel-shimmer aspect-video overflow-hidden bg-card/30">
-                <img
+              <div class="aspect-video overflow-hidden bg-card/30">
+                <SmoothImage
                   src="/blog/biaya-aplikasi-mobile.svg"
+                  fallback-src="/blog/placeholder.svg"
                   alt="Biaya Pembuatan Aplikasi Mobile"
                   width="640"
                   height="360"
-                  class="img-skel h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  img-class="object-cover transition-transform duration-300 group-hover:scale-105"
                   loading="lazy"
                   decoding="async"
-                  @load="onBlogImageLoad"
-                  @error="onBlogImageError"
                 />
               </div>
               <div class="p-5 sm:p-6">
