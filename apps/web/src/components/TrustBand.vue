@@ -91,7 +91,7 @@ const visibleItems = computed(() =>
           class="tech-card flex items-center gap-3.5"
           :style="{ '--tech-accent': item.accent }"
         >
-          <span class="tech-icon-box">
+          <span class="tech-icon-box text-foreground">
             <TechMark :name="item.id" />
           </span>
           <div class="min-w-0">
