@@ -22,7 +22,6 @@ useHeroMotion(heroRef)
           {{ t('home.hero.ctaPrimary') }}
           <ArrowUpRight aria-hidden="true" :size="20" />
         </NuxtLink>
-        <a href="#services" class="studio-link">{{ t('home.hero.ctaSecondary') }}</a>
       </div>
     </div>
 

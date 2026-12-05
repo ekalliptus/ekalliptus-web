@@ -537,11 +537,11 @@ onUnmounted(() => {
           <button
             id="consult-close"
             type="button"
-            class="h-11 w-11 shrink-0 rounded-full flex items-center justify-center transition hover:bg-accent cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="h-10 w-10 shrink-0 rounded-full border border-transparent text-muted-foreground flex items-center justify-center transition-colors duration-200 hover:bg-secondary hover:border-border hover:text-foreground active:scale-95 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             aria-label="Close"
             @click="close"
           >
-            <X class="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <X class="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
@@ -611,14 +611,14 @@ onUnmounted(() => {
             <div id="consult-quick-actions" class="flex flex-wrap gap-2 pt-1">
               <button
                 type="button"
-                class="min-h-[44px] cursor-pointer rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-accent"
+                class="min-h-[44px] cursor-pointer rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-secondary hover:border-primary/40 hover:text-foreground"
                 @click="sendPrompt('Berapa kisaran biaya dan estimasi pengerjaan pembuatan website di Ekalliptus?')"
               >
                 {{ t('consultation.quickWebsite') }}
               </button>
               <button
                 type="button"
-                class="min-h-[44px] cursor-pointer rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-accent"
+                class="min-h-[44px] cursor-pointer rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-secondary hover:border-primary/40 hover:text-foreground"
                 @click="sendPrompt('Saya tertarik membuat aplikasi mobile Android/iOS. Bagaimana alur dan estimasinya?')"
               >
                 {{ t('consultation.quickMobile') }}
@@ -649,7 +649,7 @@ onUnmounted(() => {
                     v-if="!adminConnected"
                     type="button"
                     :disabled="connectingAdmin"
-                    class="min-h-[44px] cursor-pointer rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    class="min-h-[44px] cursor-pointer rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition hover:bg-secondary hover:border-primary/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                     @click="connectToAdmin()"
                   >
                     {{ connectingAdmin ? t('consultation.sending') : 'Chat Admin Live' }}

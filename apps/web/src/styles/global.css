@@ -591,6 +591,76 @@ footer { background: hsl(var(--secondary)) !important; }
   contain-intrinsic-size: auto 600px;
 }
 
+/* Studio Tech Stack Showcase */
+.tech-band {
+  background:
+    radial-gradient(640px 260px at 50% 0%, hsl(var(--primary) / 0.07), transparent 70%),
+    hsl(var(--background));
+}
+.tech-filter-btn {
+  min-height: 40px;
+  padding: 0.45rem 1.05rem;
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  background: hsl(var(--card));
+  color: hsl(var(--muted-foreground));
+  font-size: 0.825rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    transform 140ms var(--ease-out-quint);
+}
+.tech-filter-btn:hover {
+  border-color: hsl(var(--primary) / 0.5);
+  color: hsl(var(--foreground));
+}
+.tech-filter-btn[aria-pressed='true'] {
+  background: hsl(var(--primary));
+  border-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+.tech-filter-btn:active {
+  transform: scale(0.97);
+}
+.tech-card {
+  background: hsl(var(--card));
+  border: 1px solid hsl(var(--border));
+  border-radius: 1rem;
+  padding: 0.95rem 1.05rem;
+  transition:
+    transform 240ms var(--ease-out-quint),
+    border-color 220ms ease,
+    box-shadow 240ms var(--ease-out-quint);
+}
+.tech-card:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: color-mix(in srgb, var(--tech-accent, hsl(var(--primary))) 55%, hsl(var(--border)));
+  box-shadow:
+    0 12px 26px -14px color-mix(in srgb, var(--tech-accent, hsl(var(--primary))) 45%, transparent),
+    3px 4px 0 color-mix(in srgb, var(--tech-accent, hsl(var(--primary))) 26%, hsl(var(--border)));
+}
+.tech-icon-box {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px 13px 4px 13px;
+  background: color-mix(in srgb, var(--tech-accent, hsl(var(--primary))) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tech-accent, hsl(var(--primary))) 28%, transparent);
+  transition:
+    transform 260ms var(--ease-out-quint),
+    background-color 220ms ease;
+}
+.tech-card:hover .tech-icon-box {
+  transform: scale(1.08) rotate(-4deg);
+  background: color-mix(in srgb, var(--tech-accent, hsl(var(--primary))) 20%, transparent);
+}
+
 /* Portfolio Editorial Studio Gallery & Split Buy-Box */
 .portfolio-shell {
   max-width: 1216px;

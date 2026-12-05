@@ -63,4 +63,28 @@ describe('motion, view transition, and GPU shimmer invariants', () => {
     expect(css).toContain('is-hero-paused')
     expect(css).toContain('.service-symbol--website')
   })
+
+  it('streamlines Hero CTA, upgrades TrustBand tech showcase, and ensures readable close-button hover states', () => {
+    const heroSource = fs.readFileSync(path.join(srcDir, 'components/Hero.vue'), 'utf8')
+    const trustSource = fs.readFileSync(path.join(srcDir, 'components/TrustBand.vue'), 'utf8')
+    const techMarkSource = fs.readFileSync(path.join(srcDir, 'components/TechMark.vue'), 'utf8')
+    const dialogSource = fs.readFileSync(path.join(srcDir, 'components/ConsultationDialog.vue'), 'utf8')
+    const fabSource = fs.readFileSync(path.join(srcDir, 'components/EbotFab.vue'), 'utf8')
+
+    expect(heroSource).not.toContain('ctaSecondary')
+    expect(heroSource).not.toContain('studio-link')
+
+    expect(trustSource).toContain('<TechMark')
+    expect(trustSource).toContain('tech-card')
+    expect(techMarkSource).toContain("name === 'nuxt'")
+    expect(techMarkSource).toContain("name === 'cloudflare'")
+
+    expect(dialogSource).toContain('id="consult-close"')
+    expect(dialogSource).not.toMatch(/id="consult-close"[\s\S]*?hover:bg-accent/)
+    expect(dialogSource).toMatch(/id="consult-close"[\s\S]*?hover:bg-secondary[\s\S]*?hover:text-foreground/)
+
+    expect(fabSource).toContain('id="ebot-greeting-close"')
+    expect(fabSource).toContain('group-hover:bg-secondary group-hover:text-foreground')
+    expect(fabSource).toContain('ebot-fab-btn')
+  })
 })
