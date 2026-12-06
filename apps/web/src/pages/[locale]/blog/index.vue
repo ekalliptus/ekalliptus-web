@@ -20,7 +20,7 @@ const config = useRuntimeConfig()
 const siteUrl = (config.public.siteUrl as string) || 'https://ekalliptus.com'
 
 const { data: postsResult } = await useAsyncData('blog-published-summaries', () =>
-  fetchPublishedPostSummaries('id'),
+  fetchPublishedPostSummaries('id', undefined, { useSameOriginProxy: !import.meta.server }),
 )
 
 if (!postsResult.value || postsResult.value.status === 'error') {

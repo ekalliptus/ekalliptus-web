@@ -30,7 +30,7 @@ const tag = computed(() => {
 
 const { data: postsResult } = await useAsyncData(
   `blog-tag-${tag.value}`,
-  () => fetchPostsByTag(tag.value, 'id'),
+  () => fetchPostsByTag(tag.value, 'id', { useSameOriginProxy: !import.meta.server }),
   { watch: [tag] },
 )
 

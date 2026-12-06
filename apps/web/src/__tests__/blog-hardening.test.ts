@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BlogRow } from '../lib/blog'
 import { initCategoryFilter } from '../lib/blog-category-filter'
 import {
@@ -13,6 +13,7 @@ import {
   relatedPosts,
   serviceUnavailable,
 } from '../lib/blog'
+import { fetchPostBySlug, fetchPostsByTag, fetchPublishedPostSummaries } from '../lib/supabase'
 
 const row = (overrides: Partial<BlogRow> = {}): BlogRow => ({
   id: 'database-id', slug: 'hello world/ไทย', locale: 'id', title: 'A & B', description: 'x', body_html: '<p>x</p>',
@@ -95,5 +96,65 @@ describe('crawl helpers', () => {
   it('escapes XML and safely splits CDATA terminators', () => {
     expect(escapeXml(`<&>"'`)).toBe('&lt;&amp;&gt;&quot;&apos;')
     expect(cdata('a]]>b')).toBe('<![CDATA[a]]]]><![CDATA[>b]]>')
+  })
+})
+
+describe('blog same-origin proxy client fetches', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('fetches published summaries from /api/blog when useSameOriginProxy is true', async () => {
+    const sample = row({ slug: 'sample-post', tags: ['Web'] })
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ status: 'ok', data: [sample] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await fetchPublishedPostSummaries('id', 10, { useSameOriginProxy: true })
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/blog?locale=id&limit=10',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+    expect(result.status).toBe('ok')
+    if (result.status === 'ok') {
+      expect(result.data).toHaveLength(1)
+      expect(result.data[0].slug).toBe('sample-post')
+    }
+  })
+
+  it('fetches post detail from /api/blog/[slug] and maps 404 to not_found', async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ status: 'not_found' }), { status: 404 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await fetchPostBySlug('sample-slug', 'id', { useSameOriginProxy: true })
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/blog/sample-slug?locale=id',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+    expect(result).toEqual({ status: 'not_found' })
+  })
+
+  it('fetches posts by tag from /api/blog/tag/[tag]', async () => {
+    const sample = row({ slug: 'seo-post', tags: ['SEO'] })
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ status: 'ok', data: [sample] }), { status: 200 }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await fetchPostsByTag('SEO', 'id', { useSameOriginProxy: true })
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/blog/tag/SEO?locale=id',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+    expect(result.status).toBe('ok')
+    if (result.status === 'ok') {
+      expect(result.data.map((p) => p.slug)).toEqual(['seo-post'])
+    }
   })
 })

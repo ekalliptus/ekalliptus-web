@@ -201,6 +201,34 @@ const BLOG_METADATA = 'id,slug,locale,title,description,body_html,publish_date,u
 // heavy column there. Single-post fetches keep the full column list.
 const BLOG_LIST_METADATA = 'id,slug,locale,title,description,publish_date,update_date,category,tags,author,image,image_alt,featured,seo_meta_title,seo_meta_description,seo_noindex,status,created_at,updated_at'
 
+export interface BlogProxyOptions {
+  useSameOriginProxy?: boolean
+}
+
+async function fetchBlogProxy<T>(url: string): Promise<QueryResult<T>> {
+  try {
+    const res = await fetch(url, { headers: { Accept: 'application/json' } })
+    if (res.status === 404) {
+      return { status: 'not_found' }
+    }
+    const body = (await res.json().catch(() => null)) as
+      | { status?: string; data?: T; error?: string }
+      | null
+    if (!res.ok || !body) {
+      return { status: 'error', error: body?.error || `HTTP ${res.status}` }
+    }
+    if (body.status === 'not_found') {
+      return { status: 'not_found' }
+    }
+    if (body.status === 'ok' && body.data !== undefined) {
+      return { status: 'ok', data: body.data }
+    }
+    return { status: 'error', error: body.error || 'Failed to fetch blog data' }
+  } catch (err) {
+    return { status: 'error', error: err instanceof Error ? err.message : 'Network error' }
+  }
+}
+
 export async function fetchPublishedPosts(locale?: string, limit?: number): Promise<QueryResult<BlogPost[]>> {
   const supabase = getSupabase()
   if (!supabase) return { status: 'error', error: 'Supabase client not initialized' }
@@ -215,7 +243,21 @@ export async function fetchPublishedPosts(locale?: string, limit?: number): Prom
 }
 
 /** Metadata-only variant of fetchPublishedPosts for listings and related posts. */
-export async function fetchPublishedPostSummaries(locale?: string, limit?: number): Promise<QueryResult<BlogPost[]>> {
+export async function fetchPublishedPostSummaries(
+  locale?: string,
+  limit?: number,
+  options?: BlogProxyOptions,
+): Promise<QueryResult<BlogPost[]>> {
+  if (options?.useSameOriginProxy) {
+    const params = new URLSearchParams()
+    if (locale) params.set('locale', locale)
+    if (typeof limit === 'number' && limit > 0) params.set('limit', String(limit))
+    const qs = params.toString()
+    const proxyRes = await fetchBlogProxy<BlogPost[]>(qs ? `/api/blog?${qs}` : '/api/blog')
+    if (proxyRes.status !== 'ok') return proxyRes
+    return { status: 'ok', data: excludeNoindex(proxyRes.data.map(mapBlogPost)) }
+  }
+
   const supabase = getSupabase()
   if (!supabase) return { status: 'error', error: 'Supabase client not initialized' }
 
@@ -228,7 +270,20 @@ export async function fetchPublishedPostSummaries(locale?: string, limit?: numbe
   return { status: 'ok', data: excludeNoindex((data ?? []).map(mapBlogPost)) }
 }
 
-export async function fetchPostBySlug(slug: string, locale: string): Promise<QueryResult<BlogPost>> {
+export async function fetchPostBySlug(
+  slug: string,
+  locale: string,
+  options?: BlogProxyOptions,
+): Promise<QueryResult<BlogPost>> {
+  if (options?.useSameOriginProxy) {
+    const params = new URLSearchParams({ locale })
+    const proxyRes = await fetchBlogProxy<BlogPost>(
+      `/api/blog/${encodeURIComponent(slug)}?${params.toString()}`,
+    )
+    if (proxyRes.status !== 'ok') return proxyRes
+    return { status: 'ok', data: mapBlogPost(proxyRes.data) }
+  }
+
   const supabase = getSupabase()
   if (!supabase) return { status: 'error', error: 'Supabase client not initialized' }
 
@@ -243,7 +298,21 @@ export async function fetchPostBySlug(slug: string, locale: string): Promise<Que
   return queryResult(data, error)
 }
 
-export async function fetchPostsByTag(tag: string, locale = 'id'): Promise<QueryResult<BlogPost[]>> {
+export async function fetchPostsByTag(
+  tag: string,
+  locale = 'id',
+  options?: BlogProxyOptions,
+): Promise<QueryResult<BlogPost[]>> {
+  if (options?.useSameOriginProxy) {
+    const params = new URLSearchParams({ locale })
+    const proxyRes = await fetchBlogProxy<BlogPost[]>(
+      `/api/blog/tag/${encodeURIComponent(tag)}?${params.toString()}`,
+    )
+    if (proxyRes.status !== 'ok') return proxyRes
+    const posts = excludeNoindex(proxyRes.data.map(mapBlogPost))
+    return posts.length ? { status: 'ok', data: posts } : { status: 'not_found' }
+  }
+
   const supabase = getSupabase()
   if (!supabase) return { status: 'error', error: 'Supabase client not initialized' }
 

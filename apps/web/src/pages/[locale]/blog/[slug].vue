@@ -26,7 +26,7 @@ const slugParam = computed(() => String(route.params.slug ?? ''))
 
 const { data: postResult } = await useAsyncData(
   `blog-post-${slugParam.value}`,
-  () => fetchPostBySlug(slugParam.value, 'id'),
+  () => fetchPostBySlug(slugParam.value, 'id', { useSameOriginProxy: !import.meta.server }),
   { watch: [slugParam] },
 )
 
@@ -38,7 +38,7 @@ if (postResult.value.status === 'error') {
 }
 
 const { data: relatedResult } = await useAsyncData('blog-related-posts', () =>
-  fetchPublishedPostSummaries('id', 6),
+  fetchPublishedPostSummaries('id', 6, { useSameOriginProxy: !import.meta.server }),
 )
 
 const postData = computed<BlogPost>(() => {
