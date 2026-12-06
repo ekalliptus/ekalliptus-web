@@ -1,9 +1,9 @@
 import { defineEventHandler, setResponseHeader, setResponseStatus } from 'h3'
 import { generateBlogSitemap } from '../../../src/lib/blog'
-import { fetchPublishedPostSummaries } from '../../../src/lib/supabase'
+import { fetchErpPublishedPostSummaries } from '../../../src/lib/blog-api'
 
 export default defineEventHandler(async (event) => {
-  const result = await fetchPublishedPostSummaries('id')
+  const result = await fetchErpPublishedPostSummaries('id')
   if (result.status === 'error') {
     setResponseStatus(event, 503)
     setResponseHeader(event, 'Cache-Control', 'no-store')

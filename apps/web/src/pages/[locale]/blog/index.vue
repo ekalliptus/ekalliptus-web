@@ -9,7 +9,7 @@ import { useSiteLocale } from '~/composables/useSiteLocale'
 import { useSiteSeo } from '~/composables/useSiteSeo'
 import { serializeJsonLd } from '~/lib/article-html'
 import { blogPath, dedupeFeatured, tagPath } from '~/lib/blog'
-import { fetchPublishedPostSummaries, normalizeBlogImage } from '~/lib/supabase'
+import { fetchErpPublishedPostSummaries, normalizeBlogImage } from '~/lib/blog-api'
 
 const { locale, publicPathname, t } = useSiteLocale()
 if (locale.value !== 'id') {
@@ -20,7 +20,7 @@ const config = useRuntimeConfig()
 const siteUrl = (config.public.siteUrl as string) || 'https://ekalliptus.com'
 
 const { data: postsResult } = await useAsyncData('blog-published-summaries', () =>
-  fetchPublishedPostSummaries('id', undefined, { useSameOriginProxy: !import.meta.server }),
+  fetchErpPublishedPostSummaries('id', undefined, { useSameOriginProxy: !import.meta.server }),
 )
 
 if (!postsResult.value || postsResult.value.status === 'error') {

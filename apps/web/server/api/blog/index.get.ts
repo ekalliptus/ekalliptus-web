@@ -1,5 +1,5 @@
 import { defineEventHandler, getQuery, setResponseHeader, setResponseStatus } from 'h3'
-import { fetchPublishedPostSummaries } from '../../../src/lib/supabase'
+import { fetchErpPublishedPostSummaries } from '../../../src/lib/blog-api'
 
 export default defineEventHandler(async (event) => {
   const query = getQuery(event)
@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   const rawLimit = typeof query.limit === 'string' ? Number.parseInt(query.limit, 10) : Number.NaN
   const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : undefined
 
-  const res = await fetchPublishedPostSummaries(locale, limit)
+  const res = await fetchErpPublishedPostSummaries(locale, limit)
 
   if (res.status === 'error') {
     setResponseStatus(event, 502)

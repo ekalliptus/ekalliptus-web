@@ -12,7 +12,7 @@ import { resolveAuthor } from '~/data/authors'
 import { sanitizeArticleHtml, serializeJsonLd } from '~/lib/article-html'
 import { blogPath, relatedPosts, tagPath, type BlogPost } from '~/lib/blog'
 import { waLink } from '~/lib/constants'
-import { fetchPostBySlug, fetchPublishedPostSummaries, normalizeBlogImage } from '~/lib/supabase'
+import { fetchErpPostBySlug, fetchErpPublishedPostSummaries, normalizeBlogImage } from '~/lib/blog-api'
 
 const route = useRoute()
 const { locale, publicPathname, t, lp } = useSiteLocale()
@@ -26,7 +26,7 @@ const slugParam = computed(() => String(route.params.slug ?? ''))
 
 const { data: postResult } = await useAsyncData(
   `blog-post-${slugParam.value}`,
-  () => fetchPostBySlug(slugParam.value, 'id', { useSameOriginProxy: !import.meta.server }),
+  () => fetchErpPostBySlug(slugParam.value, 'id', { useSameOriginProxy: !import.meta.server }),
   { watch: [slugParam] },
 )
 
@@ -38,7 +38,7 @@ if (postResult.value.status === 'error') {
 }
 
 const { data: relatedResult } = await useAsyncData('blog-related-posts', () =>
-  fetchPublishedPostSummaries('id', 6, { useSameOriginProxy: !import.meta.server }),
+  fetchErpPublishedPostSummaries('id', 6, { useSameOriginProxy: !import.meta.server }),
 )
 
 const postData = computed<BlogPost>(() => {

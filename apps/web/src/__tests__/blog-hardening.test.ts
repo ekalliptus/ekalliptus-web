@@ -13,7 +13,12 @@ import {
   relatedPosts,
   serviceUnavailable,
 } from '../lib/blog'
-import { fetchPostBySlug, fetchPostsByTag, fetchPublishedPostSummaries } from '../lib/supabase'
+import {
+  fetchErpPostBySlug,
+  fetchErpPostsByTag,
+  fetchErpPublishedPostSummaries,
+  fetchErpPublishedPosts,
+} from '../lib/blog-api'
 
 const row = (overrides: Partial<BlogRow> = {}): BlogRow => ({
   id: 'database-id', slug: 'hello world/ไทย', locale: 'id', title: 'A & B', description: 'x', body_html: '<p>x</p>',
@@ -99,9 +104,77 @@ describe('crawl helpers', () => {
   })
 })
 
-describe('blog same-origin proxy client fetches', () => {
+describe('blog ERP API & same-origin proxy fetches', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('fetches published summaries directly from ERP public blog endpoint', async () => {
+    const sample = row({ slug: 'erp-summary-post', tags: ['Cloud'] })
+    const noindexRow = row({ slug: 'hidden-post', seo_noindex: true })
+    const fetchMock = vi.fn(async () =>
+      new Response(JSON.stringify({ items: [sample, noindexRow] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    const result = await fetchErpPublishedPostSummaries('id', 20, {
+      apiBaseUrl: 'https://erp-api.ekalliptus.com',
+      fetchImpl: fetchMock,
+    })
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://erp-api.ekalliptus.com/api/public/blog?locale=id&limit=20',
+      expect.objectContaining({ headers: { Accept: 'application/json' } }),
+    )
+    expect(result.status).toBe('ok')
+    if (result.status === 'ok') {
+      expect(result.data.map((p) => p.slug)).toEqual(['erp-summary-post'])
+    }
+  })
+
+  it('requests include_body=true for full published RSS feed posts and maps slug detail/404', async () => {
+    const sample = row({ slug: 'full-article', body_html: '<p>Full Body</p>' })
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url.includes('include_body=true')) {
+        return new Response(JSON.stringify({ items: [sample] }), { status: 200 })
+      }
+      if (url.includes('/api/public/blog/missing-slug')) {
+        return new Response(JSON.stringify({ error: 'not found' }), { status: 404 })
+      }
+      return new Response(JSON.stringify({ item: sample }), { status: 200 })
+    })
+
+    const rssPosts = await fetchErpPublishedPosts('id', {
+      apiBaseUrl: 'https://erp-api.ekalliptus.com',
+      fetchImpl: fetchMock,
+    })
+    expect(rssPosts.status).toBe('ok')
+    if (rssPosts.status === 'ok') {
+      expect(rssPosts.data[0].body_html).toBe('<p>Full Body</p>')
+    }
+
+    const detailOk = await fetchErpPostBySlug('full-article', 'id', {
+      apiBaseUrl: 'https://erp-api.ekalliptus.com',
+      fetchImpl: fetchMock,
+    })
+    expect(detailOk.status).toBe('ok')
+
+    const detailMissing = await fetchErpPostBySlug('missing-slug', 'id', {
+      apiBaseUrl: 'https://erp-api.ekalliptus.com',
+      fetchImpl: fetchMock,
+    })
+    expect(detailMissing).toEqual({ status: 'not_found' })
+  })
+
+  it('returns not_found from direct tag fetch when ERP returns empty items', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ items: [] }), { status: 200 }))
+
+    const res = await fetchErpPostsByTag('Kosong', 'id', {
+      apiBaseUrl: 'https://erp-api.ekalliptus.com',
+      fetchImpl: fetchMock,
+    })
+    expect(res).toEqual({ status: 'not_found' })
   })
 
   it('fetches published summaries from /api/blog when useSameOriginProxy is true', async () => {
@@ -114,7 +187,7 @@ describe('blog same-origin proxy client fetches', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    const result = await fetchPublishedPostSummaries('id', 10, { useSameOriginProxy: true })
+    const result = await fetchErpPublishedPostSummaries('id', 10, { useSameOriginProxy: true })
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/blog?locale=id&limit=10',
       expect.objectContaining({ headers: { Accept: 'application/json' } }),
@@ -132,7 +205,7 @@ describe('blog same-origin proxy client fetches', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    const result = await fetchPostBySlug('sample-slug', 'id', { useSameOriginProxy: true })
+    const result = await fetchErpPostBySlug('sample-slug', 'id', { useSameOriginProxy: true })
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/blog/sample-slug?locale=id',
       expect.objectContaining({ headers: { Accept: 'application/json' } }),
@@ -147,7 +220,7 @@ describe('blog same-origin proxy client fetches', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
 
-    const result = await fetchPostsByTag('SEO', 'id', { useSameOriginProxy: true })
+    const result = await fetchErpPostsByTag('SEO', 'id', { useSameOriginProxy: true })
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/blog/tag/SEO?locale=id',
       expect.objectContaining({ headers: { Accept: 'application/json' } }),

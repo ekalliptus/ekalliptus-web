@@ -1,5 +1,5 @@
 import { defineEventHandler, getQuery, getRouterParam, setResponseHeader, setResponseStatus } from 'h3'
-import { fetchPostBySlug } from '../../../src/lib/supabase'
+import { fetchErpPostBySlug } from '../../../src/lib/blog-api'
 
 export default defineEventHandler(async (event) => {
   const rawSlug = getRouterParam(event, 'slug') ?? ''
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const locale = typeof query.locale === 'string' && query.locale.trim() ? query.locale.trim() : 'id'
 
-  const res = await fetchPostBySlug(slug, locale)
+  const res = await fetchErpPostBySlug(slug, locale)
 
   if (res.status === 'not_found') {
     setResponseStatus(event, 404)

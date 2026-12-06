@@ -8,7 +8,7 @@ import { useSiteLocale } from '~/composables/useSiteLocale'
 import { useSiteSeo } from '~/composables/useSiteSeo'
 import { serializeJsonLd } from '~/lib/article-html'
 import { blogPath, type BlogPost } from '~/lib/blog'
-import { fetchPostsByTag, normalizeBlogImage } from '~/lib/supabase'
+import { fetchErpPostsByTag, normalizeBlogImage } from '~/lib/blog-api'
 
 const route = useRoute()
 const { locale, publicPathname } = useSiteLocale()
@@ -30,7 +30,7 @@ const tag = computed(() => {
 
 const { data: postsResult } = await useAsyncData(
   `blog-tag-${tag.value}`,
-  () => fetchPostsByTag(tag.value, 'id', { useSameOriginProxy: !import.meta.server }),
+  () => fetchErpPostsByTag(tag.value, 'id', { useSameOriginProxy: !import.meta.server }),
   { watch: [tag] },
 )
 
