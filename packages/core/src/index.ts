@@ -1,5 +1,7 @@
 export * from './supabase'
 export * from './types'
+// Both modules name a BlogPost; the table row from ./types wins, the flattened shape is BlogPostFlat.
+export type { BlogPost } from './types'
 export * from './format'
 export * from './constants'
 export * from './runtime-env'

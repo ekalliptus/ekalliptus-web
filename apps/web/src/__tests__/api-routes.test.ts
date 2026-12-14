@@ -6,10 +6,13 @@ import { beforeEach, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/supabase', () => ({ getSupabase: vi.fn(() => null) }))
 vi.mock('@ekalliptus/core', () => ({ createLead: vi.fn() }))
+vi.mock('../lib/blog-api', () => ({ fetchErpPublishedPostSummaries: vi.fn() }))
 
+import blogIndexHandler from '../../server/api/blog/index.get'
 import orderHandler from '../../server/api/order.post'
 import handoffHandler from '../../server/api/consult/admin.post'
 import sendHandler from '../../server/api/consult/send.post'
+import { fetchErpPublishedPostSummaries } from '../lib/blog-api'
 import { getSupabase } from '../lib/supabase'
 
 function makeEvent(url: string, body: unknown, session?: string) {
@@ -37,6 +40,16 @@ function makeEvent(url: string, body: unknown, session?: string) {
 beforeEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
+})
+
+it('answers a missing blog list with 404 and no cache, as the slug and tag routes do', async () => {
+  vi.mocked(fetchErpPublishedPostSummaries).mockResolvedValueOnce({ status: 'not_found' })
+  const event = makeEvent('https://ekalliptus.com/api/blog?locale=id', {})
+  event.node.req.method = 'GET'
+  const res = await blogIndexHandler(event)
+  expect(event.node.res.statusCode).toBe(404)
+  expect(event.node.res.getHeader('cache-control')).toBe('no-store')
+  expect(res).toEqual({ status: 'not_found' })
 })
 
 it('rejects oversized order fields before accessing the DB', async () => {

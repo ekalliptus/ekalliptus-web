@@ -133,9 +133,36 @@ describe('blog ERP API & same-origin proxy fetches', () => {
     }
   })
 
+  it('keeps only the statuses a blog post can have, reading anything else as published', async () => {
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          items: [
+            { ...row({ slug: 'old-post', status: 'archived' }) },
+            { ...row({ slug: 'odd-post' }), status: 'scheduled' },
+          ],
+        }),
+        { status: 200 },
+      ),
+    )
+
+    const result = await fetchErpPublishedPostSummaries('id', undefined, {
+      apiBaseUrl: 'https://erp-api.ekalliptus.com',
+      fetchImpl: fetchMock,
+    })
+    expect(result.status).toBe('ok')
+    if (result.status === 'ok') {
+      expect(result.data.map((p) => [p.slug, p.status])).toEqual([
+        ['old-post', 'archived'],
+        ['odd-post', 'published'],
+      ])
+    }
+  })
+
   it('requests include_body=true for full published RSS feed posts and maps slug detail/404', async () => {
     const sample = row({ slug: 'full-article', body_html: '<p>Full Body</p>' })
-    const fetchMock = vi.fn(async (url: string) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input)
       if (url.includes('include_body=true')) {
         return new Response(JSON.stringify({ items: [sample] }), { status: 200 })
       }

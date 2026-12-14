@@ -51,7 +51,7 @@ function normalizeBlogItem(raw: unknown): BlogPost | null {
     seo_meta_description:
       typeof row.seo_meta_description === 'string' ? row.seo_meta_description : null,
     seo_noindex: Boolean(row.seo_noindex),
-    status: typeof row.status === 'string' && row.status ? row.status : 'published',
+    status: row.status === 'draft' || row.status === 'archived' ? row.status : 'published',
     created_at: typeof row.created_at === 'string' && row.created_at ? row.created_at : publishDate,
     updated_at: typeof row.updated_at === 'string' && row.updated_at ? row.updated_at : publishDate,
   }

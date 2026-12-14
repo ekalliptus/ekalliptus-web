@@ -9,6 +9,12 @@ export default defineEventHandler(async (event) => {
 
   const res = await fetchErpPublishedPostSummaries(locale, limit)
 
+  if (res.status === 'not_found') {
+    setResponseStatus(event, 404)
+    setResponseHeader(event, 'Cache-Control', 'no-store')
+    return { status: 'not_found' }
+  }
+
   if (res.status === 'error') {
     setResponseStatus(event, 502)
     setResponseHeader(event, 'Cache-Control', 'no-store')
