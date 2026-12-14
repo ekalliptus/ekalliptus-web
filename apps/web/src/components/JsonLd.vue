@@ -59,12 +59,15 @@ const organization = {
 }
 
 const schemas = computed(() => {
+  // Google shows the domain as the site name when it is unsure of `name`; `alternateName` is the
+  // brand it should fall back to instead. `url` is the home page itself, as Google asks.
   const webSite = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': `${siteUrl}#website`,
     name: 'Ekalliptus Digital',
-    url: siteUrl,
+    alternateName: 'Ekalliptus',
+    url: `${siteUrl}/`,
     inLanguage: locale.value,
     publisher: { '@id': organizationId },
   }
