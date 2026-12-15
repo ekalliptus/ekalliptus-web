@@ -4,8 +4,15 @@ import { ArrowRight } from 'lucide-vue-next'
 import Navigation from '~/components/Navigation.vue'
 import { useSiteLocale } from '~/composables/useSiteLocale'
 import { useSiteSeo } from '~/composables/useSiteSeo'
-import { WA_BUSINESS_NUMBER } from '~/lib/constants'
-import { isValidWhatsapp, normalizeWhatsapp } from '~/utils/whatsapp'
+import { waLink } from '~/lib/constants'
+import {
+  isValidWhatsapp,
+  normalizeWhatsapp,
+  orderAttempt,
+  orderOpensWhatsApp,
+  orderWhatsAppMessage,
+  type OrderAttempt,
+} from '~/utils/whatsapp'
 
 const { t } = useSiteLocale()
 
@@ -21,12 +28,6 @@ const SERVICE_CARDS: Array<{ key: ServiceKey; labelKey: string }> = [
   { key: 'mobile', labelKey: 'order.serviceCards.mobile.title' },
   { key: 'maintenance', labelKey: 'order.serviceCards.maintenance.title' },
 ]
-
-const SERVICE_LABELS: Record<string, string> = {
-  web: 'Website Development',
-  mobile: 'Mobile App Development',
-  maintenance: 'Maintenance Server & Web',
-}
 
 const selectedService = ref<ServiceKey | ''>('')
 const customerName = ref('')
@@ -59,6 +60,9 @@ let toastDismissTimer: ReturnType<typeof setTimeout> | null = null
 let redirectTimer: ReturnType<typeof setTimeout> | null = null
 let previousFocusedEl: HTMLElement | null = null
 let revealObserver: IntersectionObserver | null = null
+let lastAttempt: OrderAttempt | null = null
+// Longer than the server's 15s wait on the ERP API, so its own 503 normally arrives first.
+const ORDER_TIMEOUT_MS = 20_000
 
 function selectService(service: ServiceKey) {
   selectedService.value = service
@@ -163,27 +167,26 @@ function onInputDescription() {
   if (descError.value) validateDescription()
 }
 
-function buildWhatsAppMessage(data: {
-  orderId: string
-  serviceType: string
-  customerName: string
-  whatsapp: string
-  description: string
-}): string {
-  return `Halo Ekalliptus, saya ingin konsultasi order.
+function sendOrderToWhatsApp(orderId?: string) {
+  const message = orderWhatsAppMessage(
+    {
+      serviceType: selectedService.value,
+      customerName: customerName.value.trim(),
+      whatsapp: whatsapp.value.trim(),
+      description: description.value.trim(),
+    },
+    orderId,
+  )
 
-Detail Order:
-- Order ID: ${data.orderId.slice(0, 8).toUpperCase()}
-- Layanan: ${SERVICE_LABELS[data.serviceType] || data.serviceType}
+  void showToast({
+    type: 'success',
+    title: orderId ? 'Order berhasil dibuat!' : 'Lanjutkan order di WhatsApp',
+    message: 'Anda akan diarahkan ke WhatsApp untuk konfirmasi...',
+  })
 
-Data Saya:
-- Nama: ${data.customerName}
-- WhatsApp: ${data.whatsapp}
-
-Deskripsi Project:
-${data.description}
-
-Mohon info detail & penawaran. Terima kasih!`
+  redirectTimer = setTimeout(() => {
+    window.location.href = waLink(message)
+  }, 900)
 }
 
 async function handleSubmit() {
@@ -222,19 +225,31 @@ async function handleSubmit() {
   currentStep.value = 3
   isSubmitting.value = true
 
+  const order = {
+    serviceType: selectedService.value,
+    customerName: customerName.value.trim(),
+    whatsapp: normalizeWhatsapp(whatsapp.value),
+    description: description.value.trim(),
+  }
+  lastAttempt = orderAttempt(order, lastAttempt, () => globalThis.crypto?.randomUUID?.())
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), ORDER_TIMEOUT_MS)
+
   try {
     const response = await fetch('/api/order', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        service_type: selectedService.value,
-        customer_name: customerName.value.trim(),
-        whatsapp: normalizeWhatsapp(whatsapp.value),
-        description: description.value.trim(),
+        service_type: order.serviceType,
+        customer_name: order.customerName,
+        whatsapp: order.whatsapp,
+        description: order.description,
+        request_id: lastAttempt.requestId,
       }),
+      signal: controller.signal,
     })
 
-    if (!response.ok) {
+    if (!orderOpensWhatsApp(response.status)) {
       const err = (await response.json().catch(() => ({ error: 'Unknown error' }))) as {
         error?: string
       }
@@ -247,37 +262,16 @@ async function handleSubmit() {
       return
     }
 
-    const result = (await response.json()) as {
-      data: { orderId: string; serviceType: string }
-    }
-    const { orderId, serviceType } = result.data
-
-    const message = buildWhatsAppMessage({
-      orderId,
-      serviceType,
-      customerName: customerName.value.trim(),
-      whatsapp: whatsapp.value.trim(),
-      description: description.value.trim(),
-    })
-
-    void showToast({
-      type: 'success',
-      title: 'Order berhasil dibuat!',
-      message: 'Anda akan diarahkan ke WhatsApp untuk konfirmasi...',
-    })
-
-    redirectTimer = setTimeout(() => {
-      window.location.href = `https://wa.me/${WA_BUSINESS_NUMBER}?text=${encodeURIComponent(message)}`
-    }, 900)
+    const result = response.ok
+      ? ((await response.json().catch(() => null)) as { data?: { orderId?: string } } | null)
+      : null
+    sendOrderToWhatsApp(result?.data?.orderId)
   } catch (error) {
+    // The server could not be reached or took too long; the order still goes to the shop on WhatsApp.
     console.error('Order error:', error)
-    void showToast({
-      type: 'error',
-      title: 'Koneksi bermasalah',
-      message: 'Terjadi kesalahan jaringan. Silakan coba lagi.',
-    })
-    currentStep.value = 2
+    sendOrderToWhatsApp()
   } finally {
+    clearTimeout(timeout)
     isSubmitting.value = false
   }
 }
